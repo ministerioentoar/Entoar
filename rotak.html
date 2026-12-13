@@ -2743,16 +2743,33 @@
     /* =========================================================================
        11. SCREEN WAKE LOCK, LIMPAR DADOS & BINDINGS GERAIS
        ========================================================================= */
-    let wakeLock = null;
-    async function manterTelaAtiva() {
-      try {
-        if (!navigator.wakeLock) return;
-        wakeLock = await navigator.wakeLock.request("screen");
-        wakeLock.addEventListener("release", () => {
-          wakeLock = null;
+  
+let wakeLock = null;
+
+async function manterTelaAtiva() {
+    try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        console.log('Tela ativa');
+
+        wakeLock.addEventListener('release', () => {
+            console.log('WakeLock liberado');
         });
-      } catch (e) {}
+
+    } catch (err) {
+        console.log('Erro WakeLock:', err);
     }
+}
+
+// reativa se voltar pra aba
+document.addEventListener('visibilitychange', () => {
+    if (wakeLock !== null && document.visibilityState === 'visible') {
+        manterTelaAtiva();
+    }
+});
+
+// inicia
+manterTelaAtiva();
+   
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
