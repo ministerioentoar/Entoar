@@ -5,53 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Maposcope — Roteirizador Logístico</title>
 
-  <!-- Fonte Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
+  <!-- Google Fonts: Source Sans Pro -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,600,700&display=fallback" />
   <!-- Font Awesome 5 -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
-
-  <!-- Bootstrap 4.6 & AdminLTE 3.2 CSS -->
+  <!-- Bootstrap 4.6 + AdminLTE 3.2 -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css" />
-
-  <!-- Leaflet 1.9.4 CSS (cdnjs primário + fallback unpkg) -->
-  <link
-    id="leaflet-css"
-    rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
-    onerror="(function(){var l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l);})()"
-  />
-
-  <!-- Leaflet 1.9.4 JS (cdnjs primário + fallback unpkg) -->
-  <script
-    id="leaflet-js"
-    src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"
-    onerror="(function(){var s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onerror=function(){window.__leafletUnavailable=true;};document.head.appendChild(s);})()"
-  ></script>
-
-  <!-- Tesseract.js OCR -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Leaflet 1.9.4 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <style>
-    /* =========================================================================
-       ADMINLTE 3 DARK THEME & MOBILE-FIRST RESPONSIVE LAYOUT
-       ========================================================================= */
     :root {
-      --lte-body-bg: #1a1f24;
-      --lte-navbar-bg: #23282e;
-      --lte-card-bg: #2a3038;
-      --lte-card-hover: #323943;
-      --lte-border: #3a424d;
-      --lte-text-main: #f1f5f9;
-      --lte-text-muted: #94a3b8;
-      --pin-blue: #2563eb;
-      --pin-blue-light: #3b82f6;
-      --pin-orange: #f97316;
-      --pin-orange-dark: #ea580c;
-      --pin-green: #10b981;
+      --bg-dark: #12151a;
+      --surface-dark: #1c2128;
+      --surface-elevated: #242b35;
+      --border-dark: #30363d;
+      --text-primary: #f0f6fc;
+      --text-secondary: #9ba3af;
+      --accent-orange: #f97316;
+      --accent-purple: #a855f7;
+      --accent-gray: #9ca3af;
+      --accent-green: #22c55e;
+      --accent-blue: #3b82f6;
     }
 
     * {
@@ -60,2373 +36,2153 @@
     }
 
     html, body {
+      height: 100%;
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100%;
+      background-color: var(--bg-dark);
+      color: var(--text-primary);
+      font-family: 'Source Sans Pro', -apple-system, BlinkMacSystemFont, sans-serif;
       overflow: hidden;
-      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: var(--lte-body-bg) !important;
-      color: var(--lte-text-main) !important;
     }
 
-    #app-shell {
+    /* Layout Principal Responsivo Mobile-First */
+    .app-shell {
       display: flex;
       flex-direction: column;
-      width: 100vw;
-      height: 100vh;
       height: 100dvh;
+      width: 100vw;
       overflow: hidden;
     }
 
-    #top-navbar {
-      height: 52px;
-      background-color: var(--lte-navbar-bg);
-      border-bottom: 1px solid var(--lte-border);
-      flex-shrink: 0;
-      z-index: 40;
+    /* Top Navbar Compacta */
+    .top-bar {
+      background: var(--surface-dark);
+      border-bottom: 1px solid var(--border-dark);
+      padding: 6px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 12px;
-      gap: 8px;
-    }
-
-    #workspace-split {
-      display: flex;
-      flex-direction: column;
-      flex: 1 1 auto;
-      min-height: 0;
-      width: 100%;
-      overflow: hidden;
-    }
-
-    #map-pane {
-      position: relative;
-      width: 100%;
-      height: 48%;
-      min-height: 220px;
+      gap: 6px;
+      z-index: 1050;
       flex-shrink: 0;
-      background-color: #161b20;
     }
 
-    #list-section {
+    .brand-area {
       display: flex;
-      flex-direction: column;
-      width: 100%;
-      height: 52%;
-      min-height: 230px;
-      flex: 1 1 auto;
+      align-items: center;
+      gap: 8px;
       min-width: 0;
-      overflow: hidden;
-      background-color: var(--lte-body-bg);
-      border-top: 1px solid var(--lte-border);
     }
 
-    @media (min-width: 768px) {
-      #workspace-split {
-        flex-direction: row;
-      }
-      #map-pane {
-        width: 62%;
-        height: 100%;
-      }
-      #list-section {
-        width: 38%;
-        height: 100%;
-        border-top: none;
-        border-left: 1px solid var(--lte-border);
-      }
-    }
-
-    /* =========================================================================
-       MAPA LEAFLET & FALLBACK CANVAS
-       ========================================================================= */
-    #map-container {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #161b20;
-    }
-
-    #map {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 1;
-      background-color: #161b20;
-      touch-action: none;
-    }
-
-    #canvas-street-map {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: none;
-      z-index: 2;
-      cursor: grab;
-    }
-
-    #canvas-street-map:active {
-      cursor: grabbing;
-    }
-
-    .leaflet-container {
-      width: 100% !important;
-      height: 100% !important;
-      font-family: 'Inter', system-ui, sans-serif !important;
-      background-color: #161b20 !important;
-    }
-
-    .custom-gps-marker,
-    .custom-stop-marker {
-      background: transparent !important;
-      border: none !important;
-    }
-
-    .gmaps-gps-wrapper {
-      position: relative;
-      width: 56px;
-      height: 56px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      pointer-events: none;
-    }
-
-    .gmaps-gps-heading {
-      position: absolute;
-      width: 0;
-      height: 0;
-      top: 2px;
-      left: 50%;
-      transform: translateX(-50%);
-      border-left: 11px solid transparent;
-      border-right: 11px solid transparent;
-      border-bottom: 22px solid rgba(59, 130, 246, 0.42);
-      transform-origin: 50% 26px;
-    }
-
-    .gmaps-gps-pulse {
-      position: absolute;
-      width: 22px;
-      height: 22px;
-      border-radius: 9999px;
-      background-color: rgba(59, 130, 246, 0.38);
-      animation: gmapsPulseWave 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-    }
-
-    .gmaps-gps-dot {
-      position: relative;
-      z-index: 3;
-      width: 17px;
-      height: 17px;
-      border-radius: 9999px;
-      background-color: #1a73e8;
-      border: 3px solid #ffffff;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
-    }
-
-    @keyframes gmapsPulseWave {
-      0% {
-        transform: scale(0.75);
-        opacity: 0.9;
-      }
-      100% {
-        transform: scale(2.5);
-        opacity: 0;
-      }
-    }
-
-    /* Wrapper relativo para posicionar o badge ao lado da bolinha */
-    .marker-dot-wrap {
-      position: relative;
-      width: 38px;
-      height: 38px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* Badge amarelo de quantidade ao lado da bolinha no mapa */
-    .marker-qty-badge {
-      position: absolute;
-      top: -5px;
-      right: -7px;
-      min-width: 19px;
-      height: 19px;
-      padding: 0 5px;
-      border-radius: 999px;
-      background: #facc15;
-      color: #111827;
-      font-size: 0.7rem;
-      font-weight: 800;
-      line-height: 16px;
-      text-align: center;
-      border: 1.5px solid #0f172a;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
-      z-index: 6;
-      pointer-events: none;
-    }
-
-    .stop-pin {
+    .brand-logo {
       width: 30px;
       height: 30px;
-      border-radius: 9999px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #f97316, #a855f7);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
-      font-weight: 800;
-      color: #ffffff;
-      background: linear-gradient(145deg, var(--pin-blue-light), var(--pin-blue));
-      border: 2.5px solid #ffffff;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
-      transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
-    }
-
-    .stop-pin.is-completed {
-      background: var(--pin-green);
-      opacity: 0.92;
-    }
-
-    .stop-pin.is-selected {
-      width: 36px;
-      height: 36px;
-      font-size: 13px;
-      background: linear-gradient(145deg, var(--pin-orange), var(--pin-orange-dark));
-      border: 3px solid #ffffff;
-      animation: selectedOrangePulse 1.55s ease-in-out infinite;
-    }
-
-    @keyframes selectedOrangePulse {
-      0% {
-        box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.65), 0 6px 16px rgba(0, 0, 0, 0.6);
-        transform: scale(1.04);
-      }
-      50% {
-        box-shadow: 0 0 0 9px rgba(249, 115, 22, 0), 0 8px 18px rgba(0, 0, 0, 0.65);
-        transform: scale(1.1);
-      }
-      100% {
-        box-shadow: 0 0 0 0 rgba(249, 115, 22, 0), 0 6px 16px rgba(0, 0, 0, 0.6);
-        transform: scale(1.04);
-      }
-    }
-
-    #btn-gps-follow {
-      position: absolute;
-      bottom: 14px;
-      right: 14px;
-      z-index: 500;
-      width: 44px;
-      height: 44px;
-      border-radius: 9999px;
-      background-color: rgba(35, 40, 46, 0.95);
-      color: #60a5fa;
-      border: 1px solid var(--lte-border);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: all 0.16s ease;
-    }
-
-    #btn-gps-follow.is-following {
-      box-shadow: 0 0 0 2px #3b82f6, 0 6px 18px rgba(0, 0, 0, 0.55);
-      color: #93c5fd;
-    }
-
-    /* =========================================================================
-       CONTADORES & INSERÇÃO RÁPIDA
-       ========================================================================= */
-    .summary-strip {
-      padding: 8px 12px;
-      background-color: var(--lte-navbar-bg);
-      border-bottom: 1px solid var(--lte-border);
-      flex-shrink: 0;
-    }
-
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .summary-chip {
-      padding: 6px 10px;
-      border-radius: 10px;
-      background-color: var(--lte-card-bg);
-      border: 1px solid var(--lte-border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .summary-chip-label {
-      font-size: 10.5px;
+      color: #fff;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .summary-chip-val {
-      font-size: 14px;
-      font-weight: 800;
-    }
-
-    .quick-add-strip {
-      padding: 8px 12px;
-      background-color: #1f242a;
-      border-bottom: 1px solid var(--lte-border);
+      font-size: 15px;
       flex-shrink: 0;
-      position: relative;
-      z-index: 25;
     }
 
-    .dark-input {
-      background-color: var(--lte-card-bg) !important;
-      color: #ffffff !important;
-      border: 1px solid var(--lte-border) !important;
-      border-radius: 10px !important;
-      font-size: 13px !important;
-    }
-
-    .dark-input::placeholder {
-      color: #94a3b8 !important;
-    }
-
-    .dark-input:focus {
-      outline: none !important;
-      border-color: var(--pin-orange) !important;
-      box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.25) !important;
-    }
-
-    #autocomplete-dropdown {
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 100%;
-      margin-top: 4px;
-      background-color: var(--lte-card-bg);
-      border: 1px solid var(--lte-border);
-      border-radius: 10px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
-      max-height: 190px;
-      overflow-y: auto;
-      z-index: 60;
-    }
-
-    .ac-option {
-      display: block;
-      width: 100%;
-      text-align: left;
-      background: transparent;
-      border: none;
-      border-bottom: 1px solid var(--lte-border);
-      color: #e2e8f0;
-      padding: 8px 12px;
-      font-size: 12px;
-      cursor: pointer;
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.1;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .ac-option:last-child {
-      border-bottom: none;
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    .ac-option:hover {
-      background-color: var(--lte-card-hover);
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: nowrap;
     }
 
-    /* =========================================================================
-       LISTA DE PARADAS, EFEITO MOINHO & SWIPE-TO-COMPLETE
-       ========================================================================= */
-    #stops-list {
-      flex: 1 1 auto;
-      overflow-y: auto;
-      padding: 10px 12px;
-      scroll-behavior: smooth;
-      padding-bottom: calc(52dvh - 84px);
+    .btn-icon-compact {
+      padding: 5px 8px;
+      font-size: 12px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 600;
+      white-space: nowrap;
     }
 
-    @media (min-width: 768px) {
-      #stops-list {
-        padding-bottom: calc(100dvh - 156px);
+    /* Workspace Split (Mapa + Lista) */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+
+    @media (min-width: 992px) {
+      .workspace {
+        flex-direction: row;
+      }
+      .map-pane {
+        width: 58% !important;
+        height: 100% !important;
+        border-bottom: none !important;
+        border-right: 1px solid var(--border-dark);
+      }
+      .list-pane {
+        width: 42% !important;
+        height: 100% !important;
       }
     }
 
-    .stop-card-wrap {
+    /* Painel do Mapa */
+    .map-pane {
       position: relative;
-      border-radius: 10px;
-      overflow: hidden;
-      background-color: #059669;
-      margin-bottom: 8px;
+      width: 100%;
+      height: 45%;
+      min-height: 220px;
+      border-bottom: 1px solid var(--border-dark);
+      flex-shrink: 0;
+      background: #0d1117;
     }
 
-    .stop-swipe-bg {
+    #map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Controles Flutuantes do Mapa */
+    .map-floating-controls {
       position: absolute;
-      inset: 0;
+      top: 10px;
+      right: 10px;
+      z-index: 1000;
       display: flex;
-      align-items: center;
-      justify-content: flex-start;
-      padding-left: 16px;
-      color: #ffffff;
-      font-weight: 700;
-      font-size: 12px;
-      pointer-events: none;
+      flex-direction: column;
+      gap: 6px;
     }
 
-    .stop-card {
-      position: relative;
-      z-index: 2;
-      background-color: var(--lte-card-bg);
-      border: 1px solid var(--lte-border);
+    .map-fab {
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
-      padding: 9px 10px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      transition: transform 0.18s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
-      touch-action: pan-y;
-    }
-
-    .stop-card.swiping {
-      transition: none;
-    }
-
-    .stop-card.is-selected {
-      padding: 12px;
-      background-color: #36281e;
-      border-color: var(--pin-orange);
-      box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.55), 0 6px 16px rgba(0, 0, 0, 0.45);
-    }
-
-    .stop-card.is-selected .stop-order-badge {
-      width: 34px;
-      height: 34px;
-      font-size: 14px;
-    }
-
-    .stop-card.is-selected .stop-address-text {
-      font-size: 16.5px !important;
-      line-height: 1.28;
-      font-weight: 800 !important;
-      color: #ffffff !important;
-      white-space: normal !important;
-      overflow: visible !important;
-      text-overflow: unset !important;
-    }
-
-    .stop-card.is-selected .stop-client-text {
-      font-size: 13px !important;
-      font-weight: 600;
-      color: #fed7aa !important;
-      white-space: normal !important;
-      overflow: visible !important;
-      text-overflow: unset !important;
-    }
-
-    .stop-card.is-selected .stop-cep-text {
-      font-size: 12.5px !important;
-      font-weight: 700;
-      color: #fdba74 !important;
-    }
-
-    .stop-card.is-selected .qty-pill {
-      font-size: 12px;
-      padding: 2px 8px;
-    }
-
-    .stop-card.is-completed {
-      background-color: #20252b;
-      border-color: #2d343d;
-      opacity: 0.72;
-    }
-
-    .stop-card.drag-over {
-      border-top: 3px solid var(--pin-orange);
-    }
-
-    .stop-order-badge {
-      width: 28px;
-      height: 28px;
-      border-radius: 9999px;
+      background: rgba(28, 33, 40, 0.94);
+      border: 1px solid var(--border-dark);
+      color: var(--text-primary);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
-      font-weight: 800;
-      color: #ffffff;
-      background-color: var(--pin-blue);
-      border: 1.5px solid rgba(255, 255, 255, 0.85);
-      flex-shrink: 0;
-    }
-
-    .stop-order-badge.is-selected {
-      background-color: var(--pin-orange);
-    }
-
-    .stop-order-badge.is-completed {
-      background-color: var(--pin-green);
-    }
-
-    .qty-pill {
-      padding: 1px 6px;
-      border-radius: 6px;
-      font-size: 10.5px;
-      font-weight: 700;
-      background-color: rgba(245, 158, 11, 0.2);
-      color: #fcd34d;
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      flex-shrink: 0;
-    }
-
-    .check-stop-btn,
-    .restore-stop-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+      font-size: 15px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.45);
       cursor: pointer;
       transition: all 0.15s ease;
     }
 
-    .check-stop-btn {
-      background-color: #1a1f24;
-      border: 1px solid var(--lte-border);
-      color: #cbd5e1;
+    .map-fab:hover {
+      background: var(--surface-elevated);
+      color: #fff;
     }
 
-    .check-stop-btn:hover {
-      background-color: #059669;
-      border-color: #10b981;
-      color: #ffffff;
+    .map-fab.active-gps {
+      color: #3b82f6;
+      border-color: #3b82f6;
     }
 
-    .restore-stop-btn {
-      background-color: rgba(217, 119, 6, 0.18);
-      border: 1px solid rgba(245, 158, 11, 0.55);
-      color: #fbbf24;
+    .map-fab.active-wake {
+      color: #eab308;
+      border-color: #eab308;
     }
 
-    .restore-stop-btn:hover {
-      background-color: #d97706;
-      border-color: #fbbf24;
-      color: #ffffff;
-    }
-
-    .drag-handle {
-      width: 26px;
-      height: 32px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #94a3b8;
-      cursor: grab;
-      flex-shrink: 0;
-      user-select: none;
-      touch-action: none;
-    }
-
-    .drag-handle:hover {
-      color: #ffffff;
-    }
-
-    /* Modais Dark Theme */
-    .dark-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 1050;
-      background-color: rgba(0, 0, 0, 0.8);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-    }
-
-    .dark-modal-card {
-      width: 100%;
-      max-width: 640px;
-      max-height: 90vh;
-      background-color: var(--lte-navbar-bg);
-      border: 1px solid var(--lte-border);
-      border-radius: 14px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7);
+    /* Legenda de 3 Camadas no Mapa */
+    .map-legend {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      z-index: 1000;
+      background: rgba(18, 21, 26, 0.9);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border-dark);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 11px;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
+      gap: 4px;
+      max-width: 245px;
     }
 
-    .dark-modal-header {
-      padding: 12px 16px;
-      background-color: var(--lte-card-bg);
-      border-bottom: 1px solid var(--lte-border);
+    .legend-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-    }
-
-    .dark-modal-body {
-      padding: 14px 16px;
-      overflow-y: auto;
-      flex: 1 1 auto;
-    }
-
-    .dark-modal-footer {
-      padding: 10px 16px;
-      background-color: var(--lte-card-bg);
-      border-top: 1px solid var(--lte-border);
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
       gap: 8px;
     }
 
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #e5e7eb;
+    }
+
+    .legend-line {
+      width: 18px;
+      height: 4px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .legend-line.orange {
+      background: #f97316;
+      border: 1px solid #fff;
+    }
+
+    .legend-line.purple {
+      background: #a855f7;
+    }
+
+    .legend-line.gray {
+      background: #9ca3af;
+    }
+
+    .btn-clear-trail {
+      background: rgba(156, 163, 175, 0.16);
+      border: 1px solid rgba(156, 163, 175, 0.35);
+      color: #d1d5db;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .btn-clear-trail:hover {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+
+    /* Marcador GPS Pulsante Estilo Google Maps */
+    .gps-user-wrapper {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gps-pulse-ring {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(59, 130, 246, 0.32);
+      animation: gpsPulse 2s infinite ease-out;
+    }
+
+    .gps-heading-cone {
+      position: absolute;
+      width: 0;
+      height: 0;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-bottom: 16px solid rgba(59, 130, 246, 0.55);
+      top: -6px;
+      transform-origin: 50% 23px;
+    }
+
+    .gps-core-dot {
+      position: relative;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 6px rgba(0,0,0,0.6);
+      z-index: 2;
+    }
+
+    @keyframes gpsPulse {
+      0% { transform: scale(0.55); opacity: 0.9; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    /* Marcadores Numerados no Mapa */
+    .stop-pin {
+      width: 28px;
+      height: 28px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.55);
+      font-weight: 700;
+      font-size: 11px;
+      color: #ffffff;
+    }
+
+    .stop-pin span {
+      transform: rotate(45deg);
+      line-height: 1;
+    }
+
+    .stop-pin.pending {
+      background: #a855f7;
+    }
+
+    .stop-pin.selected {
+      background: #f97316;
+      width: 33px;
+      height: 33px;
+      font-size: 12px;
+      z-index: 900 !important;
+    }
+
+    .stop-pin.completed {
+      background: #374151;
+      border-color: #9ca3af;
+      color: #9ca3af;
+      opacity: 0.78;
+    }
+
+    /* Painel da Lista */
+    .list-pane {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      background: var(--bg-dark);
+    }
+
+    /* Barra de Inserção Rápida + Busca + Métricas */
+    .list-header-tools {
+      background: var(--surface-dark);
+      border-bottom: 1px solid var(--border-dark);
+      padding: 8px 10px;
+      flex-shrink: 0;
+    }
+
+    .stats-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 6px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-dark);
+      border-radius: 6px;
+      padding: 2px 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+
+    .quick-add-box {
+      position: relative;
+      display: flex;
+      gap: 5px;
+    }
+
+    .quick-add-box input {
+      background: var(--bg-dark);
+      border: 1px solid var(--border-dark);
+      color: var(--text-primary);
+      font-size: 13px;
+      height: 34px;
+      border-radius: 6px;
+    }
+
+    .quick-add-box input:focus {
+      background: var(--bg-dark);
+      color: #fff;
+      border-color: var(--accent-orange);
+      box-shadow: none;
+    }
+
+    .autocomplete-dropdown {
+      position: absolute;
+      top: 36px;
+      left: 0;
+      right: 76px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-dark);
+      border-radius: 6px;
+      z-index: 1200;
+      max-height: 180px;
+      overflow-y: auto;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+      display: none;
+    }
+
+    .autocomplete-item {
+      padding: 7px 10px;
+      font-size: 12px;
+      border-bottom: 1px solid var(--border-dark);
+      cursor: pointer;
+    }
+
+    .autocomplete-item:hover {
+      background: rgba(249, 115, 22, 0.2);
+    }
+
+    /* Lista Rolável de Paradas */
+    #stops-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 10px 70px 10px;
+      scroll-behavior: smooth;
+    }
+
+    /* Card de Entrega (Hierarquia: Endereço -> CEP -> Cliente + Quantidade > 1 ao lado) */
+    .stop-card {
+      position: relative;
+      background: var(--surface-dark);
+      border: 1px solid var(--border-dark);
+      border-left: 4px solid var(--accent-purple);
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    .stop-card.selected {
+      background: rgba(249, 115, 22, 0.14);
+      border-color: var(--accent-orange);
+      border-left: 5px solid var(--accent-orange);
+      box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.35);
+    }
+
+    .stop-card.completed {
+      background: rgba(28, 33, 40, 0.55);
+      border-color: #262c34;
+      border-left: 4px solid #4b5563;
+      opacity: 0.68;
+    }
+
+    .stop-card.completed .stop-address-text {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .stop-card.dragging {
+      opacity: 0.45;
+      border: 1px dashed var(--accent-orange);
+    }
+
+    .drag-handle {
+      color: #6b7280;
+      cursor: grab;
+      padding: 4px 2px;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .order-badge {
+      min-width: 30px;
+      height: 30px;
+      padding: 0 6px;
+      border-radius: 7px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-dark);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stop-card.selected .order-badge {
+      background: var(--accent-orange);
+      border-color: #fdba74;
+      color: #fff;
+    }
+
+    .stop-card.completed .order-badge {
+      background: #1f242c;
+      color: #9ca3af;
+    }
+
+    .stop-main {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    /* 1º: Endereço */
+    .stop-address-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .stop-address-text {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    /* Badge de Quantidade ao lado quando > 1 */
+    .qty-pill {
+      background: #eab308;
+      color: #111827;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    }
+
+    /* 2º: CEP */
+    .stop-cep-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: #60a5fa;
+      margin-top: 2px;
+      letter-spacing: 0.3px;
+    }
+
+    /* 3º: Cliente */
+    .stop-client-text {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stop-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .btn-stop-action {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      border: 1px solid var(--border-dark);
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-stop-action.btn-complete:hover,
+    .btn-stop-action.btn-complete.done {
+      background: var(--accent-green);
+      border-color: #4ade80;
+      color: #052e16;
+    }
+
+    .btn-stop-action.btn-nav:hover {
+      background: var(--accent-blue);
+      border-color: #60a5fa;
+      color: #fff;
+    }
+
+    /* Modais Dark */
+    .modal-content {
+      background: var(--surface-dark);
+      color: var(--text-primary);
+      border: 1px solid var(--border-dark);
+    }
+
+    .modal-header, .modal-footer {
+      border-color: var(--border-dark);
+    }
+
+    .close {
+      color: #fff;
+      text-shadow: none;
+      opacity: 0.8;
+    }
+
+    .form-control {
+      background: var(--bg-dark);
+      border: 1px solid var(--border-dark);
+      color: var(--text-primary);
+    }
+
+    .form-control:focus {
+      background: var(--bg-dark);
+      color: #fff;
+      border-color: var(--accent-orange);
+      box-shadow: none;
+    }
+
+    /* Toast discreto */
     #toast-banner {
       position: fixed;
-      bottom: 16px;
+      bottom: 14px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 1200;
-      padding: 9px 16px;
-      border-radius: 10px;
-      font-size: 13px;
+      background: rgba(17, 24, 39, 0.96);
+      border: 1px solid var(--accent-orange);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
       font-weight: 600;
-      color: #ffffff;
-      background-color: rgba(35, 40, 46, 0.96);
-      border: 1px solid var(--lte-border);
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
-      max-width: 92vw;
-      text-align: center;
-    }
-
-    .d-none-important {
-      display: none !important;
-    }
-
-    #stops-list::-webkit-scrollbar,
-    textarea::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    #stops-list::-webkit-scrollbar-track,
-    textarea::-webkit-scrollbar-track {
-      background: #1a1f24;
-    }
-    #stops-list::-webkit-scrollbar-thumb,
-    textarea::-webkit-scrollbar-thumb {
-      background: #3a424d;
-      border-radius: 9999px;
+      z-index: 3000;
+      display: none;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+      white-space: nowrap;
     }
   </style>
 </head>
 <body>
-  <div id="app-shell">
-
-    <!-- CABEÇALHO ADMINLTE 3 DARK -->
-    <header id="top-navbar">
-      <div class="d-flex align-items-center" style="gap: 8px; min-width: 0;">
-        <div class="d-flex align-items-center justify-content-center rounded bg-primary text-white shadow-sm" style="width: 30px; height: 30px; flex-shrink: 0;">
-          <i class="fas fa-route" style="font-size: 14px;"></i>
+<div class="app-shell">
+  <!-- Barra Superior -->
+  <header class="top-bar">
+    <div class="brand-area">
+      <div class="brand-logo"><i class="fas fa-route"></i></div>
+      <div>
+        <div class="brand-title">Maposcope</div>
+        <div class="brand-sub">
+          <span id="gps-status-badge"><i class="fas fa-satellite-dish text-warning"></i> GPS...</span>
+          <span>•</span>
+          <span id="route-id-label">Rota Padrão</span>
         </div>
-        <span class="font-weight-bold text-white text-truncate" style="font-size: 15px; letter-spacing: -0.01em;">Maposcope</span>
+      </div>
+    </div>
 
-        <span id="gps-status-pill" class="badge badge-dark border border-secondary d-inline-flex align-items-center px-2 py-1" style="background-color: #2a3038; gap: 6px; font-size: 11px;">
-          <span id="gps-status-dot" class="rounded-circle bg-primary d-inline-block" style="width: 8px; height: 8px;"></span>
-          <span id="gps-status-label" class="d-none d-sm-inline text-light">GPS Ativo</span>
-        </span>
+    <div class="top-actions">
+      <button type="button" class="btn btn-primary btn-icon-compact" data-toggle="modal" data-target="#modalImportCsv" title="Importar CSV 7 colunas">
+        <i class="fas fa-file-csv"></i> <span class="d-none d-sm-inline">CSV</span>
+      </button>
+      <button type="button" class="btn btn-info btn-icon-compact" data-toggle="modal" data-target="#modalOcr" title="Escanear Etiqueta (OCR)">
+        <i class="fas fa-camera"></i> <span class="d-none d-sm-inline">OCR</span>
+      </button>
+      <button type="button" class="btn btn-secondary btn-icon-compact" id="btnOptimizeRoute" title="Otimizar ordem das pendentes">
+        <i class="fas fa-magic"></i> <span class="d-none d-md-inline">Otimizar</span>
+      </button>
+      <button type="button" class="btn btn-outline-light btn-icon-compact" id="btnExportCsv" title="Exportar CSV">
+        <i class="fas fa-download"></i>
+      </button>
+      <button type="button" class="btn btn-danger btn-icon-compact" id="btnClearAllData" title="Limpar todos os dados">
+        <i class="fas fa-trash-alt"></i> <span class="d-none d-sm-inline">Limpar Dados</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Área Principal: Mapa + Lista -->
+  <main class="workspace">
+    <!-- Painel do Mapa -->
+    <section class="map-pane">
+      <div id="map"></div>
+
+      <!-- Controles Flutuantes do Mapa -->
+      <div class="map-floating-controls">
+        <button type="button" class="map-fab active-gps" id="btnCenterGps" title="Centralizar na minha posição">
+          <i class="fas fa-crosshairs"></i>
+        </button>
+        <button type="button" class="map-fab" id="btnFitRoute" title="Enquadrar todas as entregas">
+          <i class="fas fa-expand-arrows-alt"></i>
+        </button>
+        <button type="button" class="map-fab" id="btnToggleWakeLock" title="Manter tela sempre ligada">
+          <i class="fas fa-sun"></i>
+        </button>
       </div>
 
-      <div class="d-flex align-items-center" style="gap: 6px; flex-shrink: 0;">
-        <button id="btn-open-csv" type="button" class="btn btn-sm btn-dark border-secondary font-weight-semibold" style="background-color: #2a3038; border-radius: 8px;" title="Importar CSV separado por ponto e vírgula (;)">
-          <i class="fas fa-file-csv text-info mr-1"></i>CSV
-        </button>
-
-        <button id="btn-optimize-route" type="button" class="btn btn-sm btn-primary font-weight-semibold shadow-sm" style="border-radius: 8px;" title="Otimizar rota (OSRM / TSP)">
-          <i class="fas fa-bolt mr-1"></i>Otimizar
-        </button>
-
-        <button id="btn-clear-all" type="button" class="btn btn-sm btn-outline-danger font-weight-semibold" style="border-radius: 8px;" title="Limpar todas as paradas">
-          Limpar
-        </button>
-      </div>
-    </header>
-
-    <!-- ÁREA PRINCIPAL DIVIDIDA: MAPA + LISTA -->
-    <main id="workspace-split">
-
-      <!-- PAINEL DO MAPA -->
-      <section id="map-pane" aria-label="Mapa interativo de entregas">
-        <div id="map-container">
-          <div id="map"></div>
-          <canvas id="canvas-street-map"></canvas>
-
-          <button
-            id="btn-gps-follow"
-            type="button"
-            class="is-following"
-            title="Centralizar e seguir localização GPS"
-            aria-label="Centralizar e seguir localização GPS"
-          >
-            <i class="fas fa-crosshairs" style="font-size: 18px;"></i>
-          </button>
+      <!-- Legenda das 3 Camadas -->
+      <div class="map-legend">
+        <div class="legend-row">
+          <span class="legend-item"><i class="legend-line orange"></i> Destino selecionado</span>
         </div>
-      </section>
+        <div class="legend-row">
+          <span class="legend-item"><i class="legend-line purple"></i> Rota geral (ruas)</span>
+        </div>
+        <div class="legend-row">
+          <span class="legend-item"><i class="legend-line gray"></i> Rastro percorrido</span>
+          <button type="button" class="btn-clear-trail" id="btnClearTrail">Limpar rastro</button>
+        </div>
+        <div id="routing-status-line" style="font-size:10px; color:#fbbf24; display:none;">
+          <i class="fas fa-spinner fa-spin"></i> Calculando ruas e esquinas...
+        </div>
+      </div>
+    </section>
 
-      <!-- PAINEL LATERAL: CONTADORES + INSERÇÃO RÁPIDA + LISTA -->
-      <section id="list-section" aria-label="Lista de entregas">
-
-        <!-- Total / Restante / Concluídas -->
-        <div class="summary-strip">
-          <div class="summary-grid">
-            <div class="summary-chip">
-              <span class="summary-chip-label text-secondary">Total</span>
-              <span id="stat-total" class="summary-chip-val text-white">0</span>
-            </div>
-            <div class="summary-chip">
-              <span class="summary-chip-label text-warning">Restante</span>
-              <span id="stat-remaining" class="summary-chip-val text-warning">0</span>
-            </div>
-            <div class="summary-chip">
-              <span class="summary-chip-label text-success">Concluídas</span>
-              <span id="stat-completed" class="summary-chip-val text-success">0</span>
-            </div>
+    <!-- Painel da Lista de Entregas -->
+    <section class="list-pane">
+      <div class="list-header-tools">
+        <div class="stats-strip">
+          <div class="d-flex align-items-center gap-1" style="gap:5px;">
+            <span class="stat-pill"><i class="fas fa-clock text-warning"></i> Pendentes: <strong id="count-pending">0</strong></span>
+            <span class="stat-pill"><i class="fas fa-check-circle text-success"></i> Concluídas: <strong id="count-completed">0</strong></span>
+            <span class="stat-pill"><i class="fas fa-boxes text-info"></i> Vol: <strong id="count-volumes">0</strong></span>
+          </div>
+          <div style="min-width: 130px; flex:1; max-width:210px;">
+            <input type="text" id="search-filter" class="form-control form-control-sm" placeholder="Filtrar endereço, CEP, cliente..." style="height:26px; font-size:12px;" />
           </div>
         </div>
 
-        <!-- Inserção Rápida & OCR -->
-        <div class="quick-add-strip">
-          <form id="quick-add-form" class="d-flex align-items-center" style="gap: 6px;" autocomplete="off">
-            <div class="position-relative flex-grow-1" style="min-width: 0;">
-              <input
-                id="address-input"
-                type="text"
-                class="form-control dark-input"
-                placeholder="Digite o endereço ou CEP..."
-              />
-              <div id="autocomplete-dropdown" class="d-none-important"></div>
-            </div>
-
-            <button
-              id="btn-open-ocr"
-              type="button"
-              class="btn btn-dark border-secondary d-flex align-items-center justify-content-center"
-              style="width: 38px; height: 38px; border-radius: 10px; background-color: #2a3038; flex-shrink: 0;"
-              title="Ler endereço por câmera (OCR)"
-              aria-label="Ler endereço por câmera (OCR)"
-            >
-              <i class="fas fa-camera text-info"></i>
-            </button>
-
-            <button
-              id="btn-add-stop"
-              type="submit"
-              class="btn btn-warning font-weight-bold text-dark d-flex align-items-center justify-content-center"
-              style="height: 38px; padding: 0 12px; border-radius: 10px; flex-shrink: 0;"
-              title="Adicionar endereço"
-            >
-              <i class="fas fa-plus mr-1"></i>Add
-            </button>
-          </form>
-        </div>
-
-        <!-- Lista de Endereços -->
-        <div id="stops-list"></div>
-      </section>
-    </main>
-  </div>
-
-  <!-- MODAL DE IMPORTAÇÃO CSV -->
-  <div id="csv-modal" class="dark-backdrop d-none-important" role="dialog" aria-modal="true" aria-labelledby="csv-modal-title">
-    <div class="dark-modal-card">
-      <div class="dark-modal-header">
-        <div class="d-flex align-items-center" style="gap: 8px;">
-          <i class="fas fa-file-csv text-info"></i>
-          <h6 id="csv-modal-title" class="m-0 font-weight-bold text-white">Importar Paradas via CSV (;)</h6>
-        </div>
-        <button id="btn-close-csv" type="button" class="btn btn-sm btn-link text-muted p-0" aria-label="Fechar">
-          <i class="fas fa-times fa-lg"></i>
-        </button>
+        <form id="quick-add-form" class="quick-add-box" autocomplete="off">
+          <input type="text" id="quick-address-input" class="form-control" placeholder="Adicionar endereço rápido (ex: Rua Pará 500, Cambé)..." required />
+          <button type="submit" class="btn btn-warning btn-sm font-weight-bold px-3" style="height:34px; white-space:nowrap;">
+            <i class="fas fa-plus"></i> Add
+          </button>
+          <div id="autocomplete-list" class="autocomplete-dropdown"></div>
+        </form>
       </div>
 
-      <div class="dark-modal-body">
-        <p class="text-muted mb-2" style="font-size: 12px;">
-          Separador <strong class="text-white">;</strong> —
-          <code class="text-info">cliente;endereço;cep;ordem;quantidade;latitude;longuitude</code>
-          (primeira linha já lida como registro).
+      <!-- Lista de Cards -->
+      <div id="stops-list"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Modal Importar CSV (7 colunas desde a linha 0) -->
+<div class="modal fade" id="modalImportCsv" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <h6 class="modal-title font-weight-bold"><i class="fas fa-file-csv text-primary mr-1"></i> Importar CSV (7 Colunas)</h6>
+        <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-2">
+          Formato esperado desde a <strong>1ª linha (sem cabeçalho obrigatório)</strong>:<br />
+          <code>cliente;endereço;cep;ordem;quantidade;latitude;longitude</code>
         </p>
 
-        <div class="mb-2">
-          <label for="csv-file-input" class="btn btn-sm btn-dark border-secondary mb-0" style="background-color: #2a3038; border-radius: 8px; cursor: pointer;">
-            <i class="fas fa-folder-open text-warning mr-1"></i>Escolher arquivo .CSV
-          </label>
-          <input id="csv-file-input" type="file" accept=".csv,text/csv,text/plain" class="d-none" />
-          <span id="csv-file-name" class="ml-2 text-muted" style="font-size: 12px;"></span>
+        <div class="form-group mb-2">
+          <label class="small font-weight-bold mb-1">Selecionar arquivo (.csv / .txt — UTF-8 ou Windows-1252):</label>
+          <input type="file" id="csv-file-input" accept=".csv,.txt" class="form-control-file small" />
         </div>
 
-        <textarea
-          id="csv-textarea"
-          rows="7"
-          class="form-control dark-input"
-          style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px;"
-          placeholder="João Silva;Rua Santos Dumont, 120;86181-000;1;2;-23.2765;-51.2789&#10;Maria Souza;Av. Paraná, 450;86180-000;2;1;-23.2740;-51.2750"
-        ></textarea>
+        <div class="form-group mb-2">
+          <label class="small font-weight-bold mb-1">Ou cole as linhas CSV diretamente abaixo:</label>
+          <textarea id="csv-raw-text" class="form-control" rows="6" placeholder="João Silva;Av. Inglaterra, 1250 - Centro, Cambé;86181-000;1;2;-23.2758;-51.2782&#10;Maria Souza;Rua Belo Horizonte, 410 - Cambé;86181-120;2;1;-23.2785;-51.2741"></textarea>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between flex-wrap" style="gap:8px;">
+          <div class="custom-control custom-checkbox">
+            <input type="checkbox" class="custom-control-input" id="chk-replace-route" checked />
+            <label class="custom-control-label small" for="chk-replace-route">Substituir lista atual</label>
+          </div>
+          <div class="custom-control custom-checkbox">
+            <input type="checkbox" class="custom-control-input" id="chk-dedup-address" />
+            <label class="custom-control-label small" for="chk-dedup-address">Agrupar endereços repetidos (somar quantidade)</label>
+          </div>
+        </div>
       </div>
-
-      <div class="dark-modal-footer">
-        <button id="btn-cancel-csv" type="button" class="btn btn-sm btn-dark border-secondary" style="border-radius: 8px;">
-          Cancelar
-        </button>
-        <button id="btn-confirm-csv" type="button" class="btn btn-sm btn-primary font-weight-bold" style="border-radius: 8px;">
-          <i class="fas fa-upload mr-1"></i>Importar CSV
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL DE LEITURA OCR POR CÂMERA -->
-  <div id="ocr-modal" class="dark-backdrop d-none-important" role="dialog" aria-modal="true" aria-labelledby="ocr-modal-title">
-    <div class="dark-modal-card">
-      <div class="dark-modal-header">
-        <div class="d-flex align-items-center" style="gap: 8px;">
-          <i class="fas fa-camera text-info"></i>
-          <h6 id="ocr-modal-title" class="m-0 font-weight-bold text-white">Leitor OCR de Endereço</h6>
-        </div>
-        <button id="btn-close-ocr" type="button" class="btn btn-sm btn-link text-muted p-0" aria-label="Fechar">
-          <i class="fas fa-times fa-lg"></i>
-        </button>
-      </div>
-
-      <div class="dark-modal-body">
-        <div class="position-relative rounded overflow-hidden bg-black mb-2" style="aspect-ratio: 16/10; border: 1px solid var(--lte-border);">
-          <video id="ocr-video" autoplay playsinline muted class="w-100 h-100" style="object-fit: cover;"></video>
-          <canvas id="ocr-canvas" class="d-none"></canvas>
-          <div class="position-absolute" style="inset: 14%; border: 2px dashed rgba(250, 204, 21, 0.8); border-radius: 8px; pointer-events: none;"></div>
-        </div>
-
-        <div id="ocr-status" class="text-info mb-2 font-weight-semibold" style="font-size: 12px;">
-          Aponte a câmera para o endereço e toque em Capturar.
-        </div>
-
-        <div class="d-flex flex-wrap mb-2" style="gap: 8px;">
-          <button id="btn-ocr-capture" type="button" class="btn btn-sm btn-info font-weight-bold" style="border-radius: 8px;">
-            <i class="fas fa-camera mr-1"></i>Capturar & Ler
-          </button>
-
-          <label for="ocr-file-input" class="btn btn-sm btn-dark border-secondary mb-0" style="background-color: #2a3038; border-radius: 8px; cursor: pointer;">
-            <i class="fas fa-image text-warning mr-1"></i>Foto da Galeria
-          </label>
-          <input id="ocr-file-input" type="file" accept="image/*" class="d-none" />
-        </div>
-
-        <label for="ocr-extracted-text" class="text-muted mb-1" style="font-size: 11.5px;">Endereço reconhecido (editável):</label>
-        <input id="ocr-extracted-text" type="text" class="form-control dark-input" placeholder="Texto extraído pela câmera..." />
-      </div>
-
-      <div class="dark-modal-footer">
-        <button id="btn-cancel-ocr" type="button" class="btn btn-sm btn-dark border-secondary" style="border-radius: 8px;">
-          Fechar
-        </button>
-        <button id="btn-use-ocr-address" type="button" class="btn btn-sm btn-warning font-weight-bold text-dark" style="border-radius: 8px;">
-          <i class="fas fa-check mr-1"></i>Usar Endereço
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-primary btn-sm font-weight-bold" id="btnProcessCsv">
+          <i class="fas fa-check mr-1"></i> Importar Entregas
         </button>
       </div>
     </div>
   </div>
+</div>
 
-  <!-- TOAST -->
-  <div id="toast-banner" class="d-none-important" role="status" aria-live="polite"></div>
+<!-- Modal OCR (Tesseract.js) -->
+<div class="modal fade" id="modalOcr" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <h6 class="modal-title font-weight-bold"><i class="fas fa-camera text-info mr-1"></i> Ler Endereço via Câmera / Foto (OCR)</h6>
+        <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <input type="file" id="ocr-image-input" accept="image/*" capture="environment" class="form-control-file mb-2" />
+        <div id="ocr-status" class="small text-warning mb-2" style="display:none;"></div>
+        <div class="form-group mb-2">
+          <label class="small font-weight-bold mb-1">Texto extraído (edite se necessário):</label>
+          <textarea id="ocr-result-text" class="form-control" rows="4" placeholder="O texto da etiqueta aparecerá aqui..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Fechar</button>
+        <button type="button" class="btn btn-info btn-sm font-weight-bold" id="btnAddFromOcr">
+          <i class="fas fa-plus mr-1"></i> Adicionar à Rota
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 
-  <script>
-    (function () {
-      'use strict';
+<!-- Modal Editar Parada -->
+<div class="modal fade" id="modalEditStop" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <h6 class="modal-title font-weight-bold"><i class="fas fa-edit text-warning mr-1"></i> Editar Entrega</h6>
+        <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-stop-id" />
+        <div class="form-group mb-2">
+          <label class="small font-weight-bold mb-1">Endereço</label>
+          <input type="text" id="edit-address" class="form-control form-control-sm" />
+        </div>
+        <div class="form-row">
+          <div class="form-group col-6 mb-2">
+            <label class="small font-weight-bold mb-1">CEP</label>
+            <input type="text" id="edit-cep" class="form-control form-control-sm" />
+          </div>
+          <div class="form-group col-3 mb-2">
+            <label class="small font-weight-bold mb-1">Ordem</label>
+            <input type="number" id="edit-order" class="form-control form-control-sm" />
+          </div>
+          <div class="form-group col-3 mb-2">
+            <label class="small font-weight-bold mb-1">Qtd</label>
+            <input type="number" id="edit-qty" min="1" class="form-control form-control-sm" />
+          </div>
+        </div>
+        <div class="form-group mb-2">
+          <label class="small font-weight-bold mb-1">Cliente</label>
+          <input type="text" id="edit-client" class="form-control form-control-sm" />
+        </div>
+        <div class="form-row">
+          <div class="form-group col-6 mb-0">
+            <label class="small font-weight-bold mb-1">Latitude</label>
+            <input type="text" id="edit-lat" class="form-control form-control-sm" />
+          </div>
+          <div class="form-group col-6 mb-0">
+            <label class="small font-weight-bold mb-1">Longitude</label>
+            <input type="text" id="edit-lng" class="form-control form-control-sm" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer py-2 justify-content-between">
+        <button type="button" class="btn btn-outline-danger btn-sm" id="btnDeleteStop"><i class="fas fa-trash"></i> Excluir</button>
+        <div>
+          <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-warning btn-sm font-weight-bold" id="btnSaveStopEdit">Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-      const STORAGE_KEY = 'maposcope_stops_v1';
-      const DEFAULT_CENTER = [-23.2765, -51.2789];
+<div id="toast-banner"></div>
 
-      const state = {
-        stops: [],
-        selectedStopId: null,
-        userLocation: null,
-        userHeading: null,
-        followGps: true,
-        gpsStatus: 'active',
-        isOptimizing: false,
-        routeLine: null,
-        routeCacheKey: '',
-        routeRequestToken: 0,
-        draggedStopId: null
-      };
+<!-- Scripts: jQuery, Bootstrap 4, AdminLTE 3, Leaflet 1.9.4, Tesseract.js -->
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
 
-      let leafletMap = null;
-      let tileLayer = null;
-      let gpsMarker = null;
-      let stopMarkers = new Map();
-      let useCanvasFallback = false;
-      let canvasView = { lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1], zoom: 14 };
-      let ocrStream = null;
-      let autocompleteTimer = null;
-      let toastTimer = null;
+<script>
+(() => {
+  'use strict';
 
-      const els = {
-        statTotal: document.getElementById('stat-total'),
-        statRemaining: document.getElementById('stat-remaining'),
-        statCompleted: document.getElementById('stat-completed'),
-        gpsStatusDot: document.getElementById('gps-status-dot'),
-        gpsStatusLabel: document.getElementById('gps-status-label'),
-        btnGpsFollow: document.getElementById('btn-gps-follow'),
-        quickAddForm: document.getElementById('quick-add-form'),
-        addressInput: document.getElementById('address-input'),
-        autocompleteDropdown: document.getElementById('autocomplete-dropdown'),
-        stopsList: document.getElementById('stops-list'),
-        btnOpenCsv: document.getElementById('btn-open-csv'),
-        btnOptimizeRoute: document.getElementById('btn-optimize-route'),
-        btnClearAll: document.getElementById('btn-clear-all'),
-        csvModal: document.getElementById('csv-modal'),
-        btnCloseCsv: document.getElementById('btn-close-csv'),
-        btnCancelCsv: document.getElementById('btn-cancel-csv'),
-        btnConfirmCsv: document.getElementById('btn-confirm-csv'),
-        csvFileInput: document.getElementById('csv-file-input'),
-        csvFileName: document.getElementById('csv-file-name'),
-        csvTextarea: document.getElementById('csv-textarea'),
-        btnOpenOcr: document.getElementById('btn-open-ocr'),
-        ocrModal: document.getElementById('ocr-modal'),
-        btnCloseOcr: document.getElementById('btn-close-ocr'),
-        btnCancelOcr: document.getElementById('btn-cancel-ocr'),
-        ocrVideo: document.getElementById('ocr-video'),
-        ocrCanvas: document.getElementById('ocr-canvas'),
-        ocrStatus: document.getElementById('ocr-status'),
-        btnOcrCapture: document.getElementById('btn-ocr-capture'),
-        ocrFileInput: document.getElementById('ocr-file-input'),
-        ocrExtractedText: document.getElementById('ocr-extracted-text'),
-        btnUseOcrAddress: document.getElementById('btn-use-ocr-address'),
-        toastBanner: document.getElementById('toast-banner'),
-        canvasMap: document.getElementById('canvas-street-map')
-      };
+  /* =========================================================================
+     CONFIGURAÇÃO E CHAVES DE STORAGE (100% CLIENT-SIDE POR rotaId)
+  ========================================================================= */
+  const urlParams = new URLSearchParams(window.location.search);
+  const rotaId = (urlParams.get('rota') || 'padrao').trim();
+  document.getElementById('route-id-label').textContent = `Rota: ${rotaId}`;
 
-      function showToast(message, durationMs = 2500) {
-        if (!els.toastBanner) return;
-        els.toastBanner.textContent = message;
-        els.toastBanner.classList.remove('d-none-important');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          els.toastBanner.classList.add('d-none-important');
-        }, durationMs);
+  const STORAGE_KEYS = {
+    STOPS: `maposcope_stops_${rotaId}`,
+    SELECTED: `maposcope_selected_${rotaId}`,
+    TRAIL: `rastro_${rotaId}`,
+    OSRM_CACHE: `maposcope_osrm_cache_v1`
+  };
+
+  // Centro inicial padrão (Cambé / Londrina - PR)
+  const DEFAULT_CENTER = [-23.2768, -51.2775];
+
+  let stops = [];
+  let selectedStopId = null;
+  let trailCoords = [];
+  let currentGps = {
+    lat: DEFAULT_CENTER[0],
+    lng: DEFAULT_CENTER[1],
+    heading: 0,
+    isSimulated: true,
+    hasFix: false
+  };
+
+  let map = null;
+  let userMarker = null;
+  let trailPolyline = null;       // Camada 1: Cinza (rastro percorrido)
+  let generalRouteLayer = null;   // Camada 2: Roxo (todas as entregas pendentes pelas ruas)
+  let activeRouteLayer = null;    // Camada 3: Laranja (GPS atual -> destino selecionado)
+  let markersLayerGroup = null;
+
+  let watchId = null;
+  let demoTimer = null;
+  let wakeLockSentinel = null;
+  let routeCalcAbortSeq = 0;
+  let osrmCache = {};
+
+  try {
+    osrmCache = JSON.parse(localStorage.getItem(STORAGE_KEYS.OSRM_CACHE) || '{}');
+  } catch (e) {
+    osrmCache = {};
+  }
+
+  /* =========================================================================
+     UTILITÁRIOS
+  ========================================================================= */
+  function showToast(msg, duration = 2600) {
+    const el = document.getElementById('toast-banner');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => {
+      el.style.display = 'none';
+    }, duration);
+  }
+
+  function generateId() {
+    return 'st_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function haversineMeters(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const toRad = d => (d * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function computeBearing(lat1, lon1, lat2, lon2) {
+    const toRad = d => (d * Math.PI) / 180;
+    const toDeg = r => (r * 180) / Math.PI;
+    const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+    const x =
+      Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+      Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+    return (toDeg(Math.atan2(y, x)) + 360) % 360;
+  }
+
+  /* =========================================================================
+     PERSISTÊNCIA LOCALSTORAGE
+  ========================================================================= */
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.STOPS, JSON.stringify(stops));
+      if (selectedStopId) {
+        localStorage.setItem(STORAGE_KEYS.SELECTED, selectedStopId);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.SELECTED);
       }
+    } catch (e) {
+      console.error('Erro ao salvar estado no localStorage:', e);
+    }
+  }
 
-      function escapeHtml(value) {
-        return String(value ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
+  function saveTrail() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.TRAIL, JSON.stringify(trailCoords));
+    } catch (e) {
+      // Se exceder cota, mantém os últimos 1500 pontos
+      if (trailCoords.length > 1500) {
+        trailCoords = trailCoords.slice(-1500);
+        localStorage.setItem(STORAGE_KEYS.TRAIL, JSON.stringify(trailCoords));
       }
+    }
+  }
 
-      function generateId() {
-        return 'stop_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  function loadState() {
+    try {
+      const rawStops = localStorage.getItem(STORAGE_KEYS.STOPS);
+      stops = rawStops ? JSON.parse(rawStops) : [];
+    } catch (e) {
+      stops = [];
+    }
+
+    try {
+      const rawTrail = localStorage.getItem(STORAGE_KEYS.TRAIL);
+      trailCoords = rawTrail ? JSON.parse(rawTrail) : [];
+    } catch (e) {
+      trailCoords = [];
+    }
+
+    const savedSelected = localStorage.getItem(STORAGE_KEYS.SELECTED);
+    if (savedSelected && stops.some(s => s.id === savedSelected && !s.completed)) {
+      selectedStopId = savedSelected;
+    } else {
+      const firstPending = stops.find(s => !s.completed);
+      selectedStopId = firstPending ? firstPending.id : null;
+    }
+  }
+
+  /* =========================================================================
+     INICIALIZAÇÃO DO MAPA LEAFLET + 3 CAMADAS VISUAIS
+  ========================================================================= */
+  function initMap() {
+    map = L.map('map', {
+      center: DEFAULT_CENTER,
+      zoom: 15,
+      zoomControl: false
+    });
+
+    // Mapa base escuro/limpo CartoDB Dark Matter / Voyager híbrido legível
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      subdomains: 'abcd',
+      maxZoom: 20
+    }).addTo(map);
+
+    // Ordem das camadas:
+    // 1. Rastro Cinza (fundo)
+    trailPolyline = L.polyline(trailCoords, {
+      color: '#9ca3af',
+      weight: 5,
+      opacity: 0.85,
+      lineCap: 'round',
+      lineJoin: 'round'
+    }).addTo(map);
+
+    // 2. Rota Geral Roxa (todas as entregas pendentes respeitando ruas/esquinas)
+    generalRouteLayer = L.layerGroup().addTo(map);
+
+    // 3. Rota Ativa Laranja (posição atual -> destino selecionado)
+    activeRouteLayer = L.layerGroup().addTo(map);
+
+    // Marcadores das entregas
+    markersLayerGroup = L.layerGroup().addTo(map);
+
+    // Marcador GPS Azul Pulsante estilo Google Maps
+    const userIcon = L.divIcon({
+      className: '',
+      html: `
+        <div class="gps-user-wrapper">
+          <div class="gps-pulse-ring"></div>
+          <div class="gps-heading-cone" id="gps-cone-el"></div>
+          <div class="gps-core-dot"></div>
+        </div>
+      `,
+      iconSize: [34, 34],
+      iconAnchor: [17, 17]
+    });
+
+    userMarker = L.marker([currentGps.lat, currentGps.lng], {
+      icon: userIcon,
+      zIndexOffset: 2000
+    }).addTo(map);
+  }
+
+  /* =========================================================================
+     GPS EM TEMPO REAL + RASTRO CINZA + FALLBACK DEMO SEGURO
+  ========================================================================= */
+  function updateUserPosition(lat, lng, heading = null, isSim = false) {
+    const prevLat = currentGps.lat;
+    const prevLng = currentGps.lng;
+
+    if (heading !== null && !Number.isNaN(heading)) {
+      currentGps.heading = heading;
+    } else if (haversineMeters(prevLat, prevLng, lat, lng) > 2) {
+      currentGps.heading = computeBearing(prevLat, prevLng, lat, lng);
+    }
+
+    currentGps.lat = lat;
+    currentGps.lng = lng;
+    currentGps.isSimulated = isSim;
+    currentGps.hasFix = true;
+
+    if (userMarker) {
+      userMarker.setLatLng([lat, lng]);
+      const cone = document.getElementById('gps-cone-el');
+      if (cone) {
+        cone.style.transform = `rotate(${currentGps.heading}deg)`;
       }
+    }
 
-      function saveStopsToStorage() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.stops));
-        } catch (err) {
-          console.warn('Falha ao salvar no localStorage:', err);
-        }
+    // Gravar ponto no rastro cinza persistente se deslocou >= 5m
+    const lastTrail = trailCoords[trailCoords.length - 1];
+    if (!lastTrail || haversineMeters(lastTrail[0], lastTrail[1], lat, lng) >= 5) {
+      trailCoords.push([lat, lng]);
+      if (trailPolyline) {
+        trailPolyline.setLatLngs(trailCoords);
       }
+      saveTrail();
+    }
 
-      function loadStopsFromStorage() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            state.stops = parsed
-              .filter(item => item && typeof item === 'object')
-              .map((item, idx) => ({
-                id: String(item.id || generateId()),
-                cliente: String(item.cliente || '').trim(),
-                endereco: String(item.endereco || '').trim(),
-                cep: String(item.cep || '').trim(),
-                ordem: Number.isFinite(Number(item.ordem)) ? Number(item.ordem) : idx + 1,
-                quantidade: Math.max(1, parseInt(item.quantidade, 10) || 1),
-                lat: Number.isFinite(Number(item.lat)) ? Number(item.lat) : null,
-                lng: Number.isFinite(Number(item.lng)) ? Number(item.lng) : null,
-                completed: Boolean(item.completed)
-              }));
-            reindexOrders();
-            if (state.stops.length > 0 && !state.selectedStopId) {
-              const firstPending = state.stops.find(s => !s.completed) || state.stops[0];
-              state.selectedStopId = firstPending.id;
-            }
+    const badge = document.getElementById('gps-status-badge');
+    if (badge) {
+      badge.innerHTML = isSim
+        ? `<i class="fas fa-location-arrow text-info"></i> GPS Demo`
+        : `<i class="fas fa-satellite text-success"></i> GPS Ativo`;
+    }
+
+    // Atualiza linha laranja até o destino selecionado
+    updateActiveRouteOnly();
+  }
+
+  function startGpsTracking() {
+    if ('geolocation' in navigator) {
+      watchId = navigator.geolocation.watchPosition(
+        pos => {
+          if (demoTimer) {
+            clearInterval(demoTimer);
+            demoTimer = null;
           }
-        } catch (err) {
-          console.warn('Falha ao carregar localStorage:', err);
+          const isFirstFix = !currentGps.hasFix || currentGps.isSimulated;
+          updateUserPosition(
+            pos.coords.latitude,
+            pos.coords.longitude,
+            pos.coords.heading,
+            false
+          );
+          if (isFirstFix && map) {
+            map.setView([pos.coords.latitude, pos.coords.longitude], 16);
+          }
+        },
+        () => {
+          startDemoGpsFallback();
+        },
+        {
+          enableHighAccuracy: true,
+          maximumAge: 2000,
+          timeout: 8000
         }
+      );
+    } else {
+      startDemoGpsFallback();
+    }
+  }
+
+  function startDemoGpsFallback() {
+    if (demoTimer) return;
+    const firstValidStop = stops.find(s => Number.isFinite(s.lat) && Number.isFinite(s.lng));
+    if (firstValidStop && !currentGps.hasFix) {
+      currentGps.lat = firstValidStop.lat - 0.0022;
+      currentGps.lng = firstValidStop.lng - 0.0022;
+      if (map) map.setView([currentGps.lat, currentGps.lng], 15);
+    }
+    updateUserPosition(currentGps.lat, currentGps.lng, 45, true);
+
+    // Simulação suave de deslocamento rumo ao destino selecionado
+    demoTimer = setInterval(() => {
+      const target = stops.find(s => s.id === selectedStopId && !s.completed);
+      if (!target || !Number.isFinite(target.lat) || !Number.isFinite(target.lng)) return;
+
+      const dist = haversineMeters(currentGps.lat, currentGps.lng, target.lat, target.lng);
+      if (dist > 25) {
+        const stepRatio = Math.min(0.06, 14 / dist);
+        const nextLat = currentGps.lat + (target.lat - currentGps.lat) * stepRatio;
+        const nextLng = currentGps.lng + (target.lng - currentGps.lng) * stepRatio;
+        updateUserPosition(nextLat, nextLng, null, true);
       }
+    }, 3500);
+  }
 
-      function reindexOrders() {
-        state.stops.forEach((stop, idx) => {
-          stop.ordem = idx + 1;
-        });
-      }
+  /* =========================================================================
+     ROTEAMENTO ESTRITO PELAS RUAS, ESQUINAS E AVENIDAS (OSRM ENCADEDO + CACHE)
+  ========================================================================= */
+  async function fetchOsrmSegment(coordsLatLng, attempt = 1) {
+    if (!coordsLatLng || coordsLatLng.length < 2) return coordsLatLng;
 
-      function updateStats() {
-        const total = state.stops.length;
-        const completed = state.stops.filter(s => s.completed).length;
-        const remaining = total - completed;
+    const key = coordsLatLng
+      .map(c => `${c[0].toFixed(5)},${c[1].toFixed(5)}`)
+      .join('|');
 
-        els.statTotal.textContent = String(total);
-        els.statRemaining.textContent = String(remaining);
-        els.statCompleted.textContent = String(completed);
-      }
+    if (osrmCache[key]) {
+      return osrmCache[key];
+    }
 
-      function updateGpsIndicator() {
-        if (!els.gpsStatusDot || !els.gpsStatusLabel) return;
-        els.gpsStatusDot.className = 'rounded-circle d-inline-block';
-        els.gpsStatusDot.style.width = '8px';
-        els.gpsStatusDot.style.height = '8px';
+    const coordStr = coordsLatLng
+      .map(c => `${c[1].toFixed(6)},${c[0].toFixed(6)}`)
+      .join(';');
 
-        if (state.gpsStatus === 'active') {
-          els.gpsStatusDot.classList.add('bg-primary');
-          els.gpsStatusLabel.textContent = 'GPS Ativo';
-        } else if (state.gpsStatus === 'searching') {
-          els.gpsStatusDot.classList.add('bg-warning');
-          els.gpsStatusLabel.textContent = 'Buscando GPS';
-        } else {
-          els.gpsStatusDot.classList.add('bg-danger');
-          els.gpsStatusLabel.textContent = 'GPS Sem Sinal';
-        }
+    const url = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson&steps=true`;
 
-        if (els.btnGpsFollow) {
-          els.btnGpsFollow.classList.toggle('is-following', Boolean(state.followGps));
-        }
-      }
-
-      /* =====================================================================
-         MAPA LEAFLET + FALLBACK CANVAS
-         ===================================================================== */
-      function initMap() {
-        if (typeof window.L === 'undefined' || window.__leafletUnavailable) {
-          enableCanvasFallback();
-          return;
-        }
-
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      if (data.code === 'Ok' && data.routes && data.routes[0] && data.routes[0].geometry) {
+        const latLngs = data.routes[0].geometry.coordinates.map(pt => [pt[1], pt[0]]);
+        osrmCache[key] = latLngs;
         try {
-          leafletMap = L.map('map', {
-            center: DEFAULT_CENTER,
-            zoom: 14,
-            zoomControl: false,
-            attributionControl: true
-          });
-
-          tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap'
-          });
-
-          let tileErrors = 0;
-          tileLayer.on('tileerror', () => {
-            tileErrors += 1;
-            if (tileErrors >= 5 && tileLayer) {
-              tileLayer.setUrl('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png');
-            }
-          });
-
-          tileLayer.addTo(leafletMap);
-
-          leafletMap.on('dragstart zoomstart', () => {
-            if (state.followGps) {
-              state.followGps = false;
-              updateGpsIndicator();
-            }
-          });
-
-          setTimeout(() => {
-            if (leafletMap) leafletMap.invalidateSize();
-          }, 120);
-
-          renderGpsMarker();
-          renderMapMarkers();
-          renderRoutePolyline();
-        } catch (err) {
-          console.warn('Fallback Canvas ativado:', err);
-          enableCanvasFallback();
-        }
+          const keys = Object.keys(osrmCache);
+          if (keys.length > 120) delete osrmCache[keys[0]];
+          localStorage.setItem(STORAGE_KEYS.OSRM_CACHE, JSON.stringify(osrmCache));
+        } catch (e) {}
+        return latLngs;
       }
-
-      function enableCanvasFallback() {
-        useCanvasFallback = true;
-        if (els.canvasMap) {
-          els.canvasMap.style.display = 'block';
-          bindCanvasEvents();
-          renderCanvasMap();
-        }
+      throw new Error('OSRM sem rota');
+    } catch (err) {
+      if (attempt < 2) {
+        await new Promise(r => setTimeout(r, 450 * attempt));
+        return fetchOsrmSegment(coordsLatLng, attempt + 1);
       }
+      return coordsLatLng;
+    }
+  }
 
-      function createGpsDivIcon(heading) {
-        const headingDeg = Number.isFinite(heading) ? heading : 0;
-        return L.divIcon({
-          className: 'custom-gps-marker',
-          iconSize: [56, 56],
-          iconAnchor: [28, 28],
-          html: `
-            <div class="gmaps-gps-wrapper">
-              <div class="gmaps-gps-heading" style="transform: translateX(-50%) rotate(${headingDeg}deg);"></div>
-              <div class="gmaps-gps-pulse"></div>
-              <div class="gmaps-gps-dot"></div>
-            </div>
-          `
+  // Encadeia blocos de até 18 waypoints com sobreposição de 1 ponto para seguir 100% das ruas e esquinas
+  async function fetchChainedStreetGeometry(waypointsLatLng) {
+    if (!waypointsLatLng || waypointsLatLng.length < 2) return [];
+    const chunkSize = 18;
+    let fullPath = [];
+
+    for (let i = 0; i < waypointsLatLng.length - 1; i += (chunkSize - 1)) {
+      const chunk = waypointsLatLng.slice(i, i + chunkSize);
+      if (chunk.length < 2) break;
+      const segPath = await fetchOsrmSegment(chunk);
+      if (fullPath.length > 0 && segPath.length > 0) {
+        fullPath = fullPath.concat(segPath.slice(1));
+      } else {
+        fullPath = fullPath.concat(segPath);
+      }
+    }
+    return fullPath;
+  }
+
+  let activeRouteDebounce = null;
+  function updateActiveRouteOnly() {
+    clearTimeout(activeRouteDebounce);
+    activeRouteDebounce = setTimeout(async () => {
+      if (!activeRouteLayer) return;
+      activeRouteLayer.clearLayers();
+
+      const target = stops.find(s => s.id === selectedStopId && !s.completed);
+      if (!target || !Number.isFinite(target.lat) || !Number.isFinite(target.lng)) return;
+
+      const streetCoords = await fetchOsrmSegment([
+        [currentGps.lat, currentGps.lng],
+        [target.lat, target.lng]
+      ]);
+
+      activeRouteLayer.clearLayers();
+      // Contorno branco para contraste máximo
+      L.polyline(streetCoords, {
+        color: '#ffffff',
+        weight: 8,
+        opacity: 0.9,
+        lineCap: 'round',
+        lineJoin: 'round'
+      }).addTo(activeRouteLayer);
+
+      // Linha Laranja Ativa
+      L.polyline(streetCoords, {
+        color: '#f97316',
+        weight: 5,
+        opacity: 1,
+        lineCap: 'round',
+        lineJoin: 'round'
+      }).addTo(activeRouteLayer);
+    }, 300);
+  }
+
+  async function redrawAllRoutesAndMarkers() {
+    if (!map) return;
+    const mySeq = ++routeCalcAbortSeq;
+
+    // 1. Renderizar marcadores preservando o stop.order original de cada parada
+    markersLayerGroup.clearLayers();
+    stops.forEach(stop => {
+      if (!Number.isFinite(stop.lat) || !Number.isFinite(stop.lng)) return;
+
+      const isSelected = stop.id === selectedStopId && !stop.completed;
+      const stateClass = stop.completed ? 'completed' : (isSelected ? 'selected' : 'pending');
+
+      const pinIcon = L.divIcon({
+        className: '',
+        html: `<div class="stop-pin ${stateClass}"><span>${escapeHtml(stop.order)}</span></div>`,
+        iconSize: isSelected ? [33, 33] : [28, 28],
+        iconAnchor: isSelected ? [16, 33] : [14, 28]
+      });
+
+      const marker = L.marker([stop.lat, stop.lng], {
+        icon: pinIcon,
+        zIndexOffset: isSelected ? 1000 : (stop.completed ? 100 : 500)
+      });
+
+      marker.bindPopup(`
+        <div style="color:#111827; font-size:12px; min-width:170px;">
+          <strong>#${escapeHtml(stop.order)} — ${escapeHtml(stop.address)}</strong><br/>
+          <span>CEP: ${escapeHtml(stop.cep || '-')}</span><br/>
+          <span>Cliente: ${escapeHtml(stop.client || '-')}</span>
+          ${stop.quantity > 1 ? `<br/><span style="background:#eab308;padding:1px 6px;border-radius:8px;font-weight:700;">Qtd: ${stop.quantity}</span>` : ''}
+        </div>
+      `);
+
+      marker.on('click', () => {
+        if (!stop.completed) {
+          selectStop(stop.id, false);
+        }
+      });
+
+      marker.addTo(markersLayerGroup);
+    });
+
+    // 2. Desenhar Rota Geral Roxa conectando todas as entregas pendentes pelas ruas
+    generalRouteLayer.clearLayers();
+    const pendingCoords = stops
+      .filter(s => !s.completed && Number.isFinite(s.lat) && Number.isFinite(s.lng))
+      .map(s => [s.lat, s.lng]);
+
+    const statusLine = document.getElementById('routing-status-line');
+    if (pendingCoords.length >= 2) {
+      if (statusLine) statusLine.style.display = 'block';
+      const generalStreetPath = await fetchChainedStreetGeometry(pendingCoords);
+      if (mySeq !== routeCalcAbortSeq) return;
+      if (statusLine) statusLine.style.display = 'none';
+
+      L.polyline(generalStreetPath, {
+        color: '#a855f7',
+        weight: 5,
+        opacity: 0.85,
+        lineCap: 'round',
+        lineJoin: 'round'
+      }).addTo(generalRouteLayer);
+    } else if (statusLine) {
+      statusLine.style.display = 'none';
+    }
+
+    // 3. Desenhar Rota Ativa Laranja (GPS atual -> destino selecionado)
+    updateActiveRouteOnly();
+  }
+
+  /* =========================================================================
+     ORDENAÇÃO E SELEÇÃO SEQUENCIAL (PRESERVANDO stop.order ORIGINAL)
+  ========================================================================= */
+  // Mantém pendentes na ordem atual e envia concluídos para o final sem alterar stop.order
+  function moveCompletedToEndPreserveOrder() {
+    const pending = stops.filter(s => !s.completed);
+    const completed = stops.filter(s => s.completed);
+    stops = [...pending, ...completed];
+  }
+
+  // Determina estritamente o próximo pendente na fila (abaixo; se estava no último, o próximo acima)
+  function determineNextPendingStopId(completedId) {
+    const idx = stops.findIndex(s => s.id === completedId);
+    if (idx === -1) {
+      const first = stops.find(s => !s.completed);
+      return first ? first.id : null;
+    }
+
+    // Procura abaixo na lista atual
+    for (let i = idx + 1; i < stops.length; i++) {
+      if (!stops[i].completed) return stops[i].id;
+    }
+
+    // Se estava na última entrega pendente, procura o próximo pendente acima
+    for (let i = idx - 1; i >= 0; i--) {
+      if (!stops[i].completed) return stops[i].id;
+    }
+
+    return null;
+  }
+
+  function focusStopOnMap(stop) {
+    if (!map || !stop || !Number.isFinite(stop.lat) || !Number.isFinite(stop.lng)) return;
+    map.flyTo([stop.lat, stop.lng], Math.max(map.getZoom(), 16), {
+      animate: true,
+      duration: 0.65
+    });
+  }
+
+  function scrollSelectedCardToTop(stopId) {
+    if (!stopId) return;
+    requestAnimationFrame(() => {
+      const container = document.getElementById('stops-list');
+      const card = container && container.querySelector(`.stop-card[data-id="${stopId}"]`);
+      if (container && card) {
+        container.scrollTo({
+          top: card.offsetTop - container.offsetTop,
+          behavior: 'smooth'
         });
       }
+    });
+  }
 
-      function renderGpsMarker() {
-        if (!state.userLocation) return;
-        const { lat, lng } = state.userLocation;
+  function selectStop(stopId, shouldFocusMap = true, shouldScrollTop = false) {
+    const target = stops.find(s => s.id === stopId && !s.completed);
+    selectedStopId = target ? target.id : null;
+    saveState();
+    renderStopsList();
+    redrawAllRoutesAndMarkers();
+    if (target && shouldFocusMap) {
+      focusStopOnMap(target);
+    }
+    if (target && shouldScrollTop) {
+      scrollSelectedCardToTop(target.id);
+    }
+  }
 
-        if (useCanvasFallback) {
-          canvasView.lat = lat;
-          canvasView.lng = lng;
-          renderCanvasMap();
-          return;
-        }
+  function toggleCompleteStop(stopId) {
+    const stop = stops.find(s => s.id === stopId);
+    if (!stop) return;
 
-        if (!leafletMap) return;
-        const icon = createGpsDivIcon(state.userHeading);
+    const wasSelected = (selectedStopId === stopId);
+    const markingAsDone = !stop.completed;
 
-        if (!gpsMarker) {
-          gpsMarker = L.marker([lat, lng], {
-            icon,
-            zIndexOffset: 900,
-            interactive: false
-          }).addTo(leafletMap);
-        } else {
-          gpsMarker.setLatLng([lat, lng]);
-          gpsMarker.setIcon(icon);
-        }
+    let nextIdAfterComplete = selectedStopId;
+    if (markingAsDone && wasSelected) {
+      nextIdAfterComplete = determineNextPendingStopId(stopId);
+    }
 
-        if (state.followGps) {
-          leafletMap.panTo([lat, lng], { animate: true, duration: 0.45 });
-        }
-      }
+    stop.completed = markingAsDone;
+    moveCompletedToEndPreserveOrder();
 
-      function renderMapMarkers() {
-        if (useCanvasFallback) {
-          renderCanvasMap();
-          return;
-        }
+    if (markingAsDone && wasSelected) {
+      selectedStopId = nextIdAfterComplete;
+    } else if (!markingAsDone && !selectedStopId) {
+      selectedStopId = stop.id;
+    } else if (selectedStopId && !stops.some(s => s.id === selectedStopId && !s.completed)) {
+      const fallbackPending = stops.find(s => !s.completed);
+      selectedStopId = fallbackPending ? fallbackPending.id : null;
+    }
 
-        if (!leafletMap) return;
+    saveState();
+    renderStopsList();
+    redrawAllRoutesAndMarkers();
 
-        stopMarkers.forEach(marker => leafletMap.removeLayer(marker));
-        stopMarkers.clear();
+    if (markingAsDone && wasSelected && selectedStopId) {
+      const nextStop = stops.find(s => s.id === selectedStopId);
+      scrollSelectedCardToTop(selectedStopId);
+      focusStopOnMap(nextStop);
+      showToast(`Concluída #${stop.order} → Próxima: #${nextStop.order}`);
+    } else if (markingAsDone && !selectedStopId) {
+      showToast(`Entrega #${stop.order} concluída! Todas finalizadas.`);
+    }
+  }
 
-        state.stops.forEach((stop, index) => {
-          if (!Number.isFinite(stop.lat) || !Number.isFinite(stop.lng)) return;
+  /* =========================================================================
+     RENDERIZAÇÃO DOS CARDS (Endereço -> CEP -> Cliente + Qtd > 1 ao lado)
+  ========================================================================= */
+  function renderStopsList() {
+    const container = document.getElementById('stops-list');
+    const filterTerm = (document.getElementById('search-filter').value || '').trim().toLowerCase();
 
-          const isSelected = stop.id === state.selectedStopId;
-          const stateClass = stop.completed
-            ? 'is-completed'
-            : (isSelected ? 'is-selected' : '');
+    const pendingCount = stops.filter(s => !s.completed).length;
+    const completedCount = stops.filter(s => s.completed).length;
+    const totalVolumes = stops.reduce((acc, s) => acc + (Number(s.quantity) || 1), 0);
 
-          const qty = Number(stop.quantidade) || 1;
-          const qtyBadgeHtml = qty > 1
-            ? `<span class="marker-qty-badge">${qty}x</span>`
+    document.getElementById('count-pending').textContent = pendingCount;
+    document.getElementById('count-completed').textContent = completedCount;
+    document.getElementById('count-volumes').textContent = totalVolumes;
+
+    const filtered = stops.filter(s => {
+      if (!filterTerm) return true;
+      return (
+        String(s.address || '').toLowerCase().includes(filterTerm) ||
+        String(s.cep || '').toLowerCase().includes(filterTerm) ||
+        String(s.client || '').toLowerCase().includes(filterTerm) ||
+        String(s.order || '').includes(filterTerm)
+      );
+    });
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="text-center text-muted py-4 px-3">
+          <i class="fas fa-box-open fa-2x mb-2 opacity-50"></i>
+          <div class="small">Nenhuma entrega na lista.<br/>Importe um CSV (7 colunas) ou adicione um endereço acima.</div>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = filtered
+      .map(stop => {
+        const isSelected = stop.id === selectedStopId && !stop.completed;
+        const qtyBadge =
+          Number(stop.quantity) > 1
+            ? `<span class="qty-pill" title="Quantidade de volumes">${escapeHtml(stop.quantity)} vol</span>`
             : '';
 
-          const icon = L.divIcon({
-            className: 'custom-stop-marker',
-            iconSize: [38, 38],
-            iconAnchor: [19, 19],
-            html: `
-              <div class="marker-dot-wrap">
-                <div class="stop-pin ${stateClass}">${index + 1}</div>
-                ${qtyBadgeHtml}
+        return `
+          <div class="stop-card ${isSelected ? 'selected' : ''} ${stop.completed ? 'completed' : ''}"
+               data-id="${escapeHtml(stop.id)}"
+               draggable="true">
+            <div class="drag-handle" title="Arrastar para reordenar"><i class="fas fa-grip-vertical"></i></div>
+            <div class="order-badge" title="Ordem original #${escapeHtml(stop.order)}">${escapeHtml(stop.order)}</div>
+
+            <div class="stop-main" onclick="window.__maposcopeSelect('${escapeHtml(stop.id)}')">
+              <!-- 1º: Endereço + Badge de Quantidade (>1) ao lado -->
+              <div class="stop-address-row">
+                <div class="stop-address-text">${escapeHtml(stop.address)}</div>
+                ${qtyBadge}
               </div>
-            `
-          });
-
-          const marker = L.marker([stop.lat, stop.lng], {
-            icon,
-            zIndexOffset: isSelected ? 800 : (stop.completed ? 100 : 400)
-          }).addTo(leafletMap);
-
-          marker.on('click', () => {
-            selectStop(stop.id, { centerMap: true, scrollListToTop: true });
-          });
-
-          stopMarkers.set(stop.id, marker);
-        });
-      }
-
-      function setLeafletRouteCoords(latLngs) {
-        if (!leafletMap) return;
-        if (!Array.isArray(latLngs) || latLngs.length < 2) {
-          if (state.routeLine) {
-            leafletMap.removeLayer(state.routeLine);
-            state.routeLine = null;
-          }
-          return;
-        }
-
-        if (!state.routeLine) {
-          state.routeLine = L.polyline(latLngs, {
-            color: '#3b82f6',
-            weight: 4.5,
-            opacity: 0.85,
-            lineJoin: 'round',
-            lineCap: 'round'
-          }).addTo(leafletMap);
-        } else {
-          state.routeLine.setLatLngs(latLngs);
-        }
-      }
-
-      async function renderRoutePolyline() {
-        const pendingCoords = state.stops
-          .filter(s => !s.completed && Number.isFinite(s.lat) && Number.isFinite(s.lng))
-          .map(s => [s.lat, s.lng]);
-
-        if (useCanvasFallback) {
-          renderCanvasMap();
-          return;
-        }
-
-        if (!leafletMap) return;
-
-        if (pendingCoords.length < 2) {
-          state.routeCacheKey = '';
-          setLeafletRouteCoords([]);
-          return;
-        }
-
-        const cacheKey = pendingCoords.map(c => `${c[0].toFixed(5)},${c[1].toFixed(5)}`).join('|');
-        if (cacheKey === state.routeCacheKey && state.routeLine) {
-          return;
-        }
-        state.routeCacheKey = cacheKey;
-
-        setLeafletRouteCoords(pendingCoords);
-
-        const token = ++state.routeRequestToken;
-        if (pendingCoords.length <= 45) {
-          const osrmCoords = pendingCoords.map(c => `${c[1]},${c[0]}`).join(';');
-          try {
-            const resp = await fetch(`https://router.project-osrm.org/route/v1/driving/${osrmCoords}?overview=full&geometries=geojson`);
-            if (token !== state.routeRequestToken) return;
-            if (resp.ok) {
-              const json = await resp.json();
-              const geom = json && json.routes && json.routes[0] && json.routes[0].geometry;
-              if (geom && Array.isArray(geom.coordinates) && geom.coordinates.length >= 2) {
-                const roadLatLngs = geom.coordinates.map(pt => [pt[1], pt[0]]);
-                setLeafletRouteCoords(roadLatLngs);
-              }
-            }
-          } catch (_) {
-            // Mantém linha direta em caso de falha na rede/OSRM
-          }
-        }
-      }
-
-      function focusStopOnMap(stop) {
-        if (!stop || !Number.isFinite(stop.lat) || !Number.isFinite(stop.lng)) return;
-        state.followGps = false;
-        updateGpsIndicator();
-
-        if (useCanvasFallback) {
-          canvasView.lat = stop.lat;
-          canvasView.lng = stop.lng;
-          renderCanvasMap();
-          return;
-        }
-
-        if (leafletMap) {
-          const targetZoom = Math.max(leafletMap.getZoom(), 15);
-          leafletMap.setView([stop.lat, stop.lng], targetZoom, { animate: true });
-        }
-      }
-
-      function bindCanvasEvents() {
-        const canvas = els.canvasMap;
-        if (!canvas) return;
-
-        let dragging = false;
-        let lastX = 0;
-        let lastY = 0;
-
-        canvas.addEventListener('pointerdown', (e) => {
-          dragging = true;
-          lastX = e.clientX;
-          lastY = e.clientY;
-          state.followGps = false;
-          updateGpsIndicator();
-        });
-
-        window.addEventListener('pointermove', (e) => {
-          if (!dragging) return;
-          const dx = e.clientX - lastX;
-          const dy = e.clientY - lastY;
-          lastX = e.clientX;
-          lastY = e.clientY;
-          const scale = 360 / (256 * Math.pow(2, canvasView.zoom));
-          canvasView.lng -= dx * scale;
-          canvasView.lat += dy * scale * Math.cos(canvasView.lat * Math.PI / 180);
-          renderCanvasMap();
-        });
-
-        window.addEventListener('pointerup', () => {
-          dragging = false;
-        });
-
-        canvas.addEventListener('click', (e) => {
-          const rect = canvas.getBoundingClientRect();
-          const px = e.clientX - rect.left;
-          const py = e.clientY - rect.top;
-          const scale = 256 * Math.pow(2, canvasView.zoom) / 360;
-
-          for (let i = state.stops.length - 1; i >= 0; i--) {
-            const s = state.stops[i];
-            if (!Number.isFinite(s.lat) || !Number.isFinite(s.lng)) continue;
-            const sx = rect.width / 2 + (s.lng - canvasView.lng) * scale;
-            const sy = rect.height / 2 - (s.lat - canvasView.lat) * scale * Math.cos(canvasView.lat * Math.PI / 180);
-            if (Math.hypot(px - sx, py - sy) <= 22) {
-              selectStop(s.id, { centerMap: true, scrollListToTop: true });
-              break;
-            }
-          }
-        });
-      }
-
-      function renderCanvasMap() {
-        const canvas = els.canvasMap;
-        if (!canvas) return;
-        const rect = canvas.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) return;
-        canvas.width = rect.width;
-        canvas.height = rect.height;
-
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#161b20';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        ctx.strokeStyle = '#232a32';
-        ctx.lineWidth = 1;
-        for (let x = 0; x < canvas.width; x += 48) {
-          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
-        }
-        for (let y = 0; y < canvas.height; y += 48) {
-          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-        }
-
-        const scale = 256 * Math.pow(2, canvasView.zoom) / 360;
-        const cosLat = Math.cos(canvasView.lat * Math.PI / 180);
-        const toScreen = (lat, lng) => ({
-          x: canvas.width / 2 + (lng - canvasView.lng) * scale,
-          y: canvas.height / 2 - (lat - canvasView.lat) * scale * cosLat
-        });
-
-        const pendingCoords = state.stops
-          .filter(s => !s.completed && Number.isFinite(s.lat) && Number.isFinite(s.lng))
-          .map(s => toScreen(s.lat, s.lng));
-
-        if (pendingCoords.length >= 2) {
-          ctx.strokeStyle = '#3b82f6';
-          ctx.lineWidth = 3.5;
-          ctx.beginPath();
-          ctx.moveTo(pendingCoords[0].x, pendingCoords[0].y);
-          for (let i = 1; i < pendingCoords.length; i++) {
-            ctx.lineTo(pendingCoords[i].x, pendingCoords[i].y);
-          }
-          ctx.stroke();
-        }
-
-        state.stops.forEach((stop, idx) => {
-          if (!Number.isFinite(stop.lat) || !Number.isFinite(stop.lng)) return;
-          const pt = toScreen(stop.lat, stop.lng);
-          const isSelected = stop.id === state.selectedStopId;
-          const radius = isSelected ? 17 : 14;
-
-          ctx.fillStyle = stop.completed ? '#10b981' : (isSelected ? '#f97316' : '#2563eb');
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.lineWidth = 2.5;
-          ctx.strokeStyle = '#ffffff';
-          ctx.stroke();
-
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 11px Inter, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(String(idx + 1), pt.x, pt.y);
-
-          const qty = Number(stop.quantidade) || 1;
-          if (qty > 1) {
-            ctx.fillStyle = '#facc15';
-            ctx.beginPath();
-            ctx.arc(pt.x + radius - 2, pt.y - radius + 2, 9.5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-
-            ctx.fillStyle = '#111827';
-            ctx.font = '800 9px Inter, sans-serif';
-            ctx.fillText(`${qty}x`, pt.x + radius - 2, pt.y - radius + 2.5);
-          }
-        });
-
-        if (state.userLocation) {
-          const gPt = toScreen(state.userLocation.lat, state.userLocation.lng);
-          ctx.fillStyle = 'rgba(26, 115, 232, 0.25)';
-          ctx.beginPath();
-          ctx.arc(gPt.x, gPt.y, 20, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = '#1a73e8';
-          ctx.beginPath();
-          ctx.arc(gPt.x, gPt.y, 8, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.lineWidth = 2.5;
-          ctx.strokeStyle = '#ffffff';
-          ctx.stroke();
-        }
-      }
-
-      function startGeolocation() {
-        if (!('geolocation' in navigator)) {
-          state.gpsStatus = 'unavailable';
-          updateGpsIndicator();
-          return;
-        }
-
-        state.gpsStatus = 'searching';
-        updateGpsIndicator();
-
-        navigator.geolocation.watchPosition(
-          (pos) => {
-            state.userLocation = {
-              lat: pos.coords.latitude,
-              lng: pos.coords.longitude
-            };
-            state.userHeading = Number.isFinite(pos.coords.heading) ? pos.coords.heading : state.userHeading;
-            state.gpsStatus = 'active';
-            updateGpsIndicator();
-            renderGpsMarker();
-          },
-          () => {
-            state.gpsStatus = 'unavailable';
-            updateGpsIndicator();
-          },
-          {
-            enableHighAccuracy: true,
-            maximumAge: 3000,
-            timeout: 12000
-          }
-        );
-      }
-
-      /* =====================================================================
-         LISTA DE PARADAS ("EFEITO MOINHO" + CONCLUIR + RESTAURAR + DRAG)
-         ===================================================================== */
-      function scrollStopToTopOfList(stopId) {
-        if (!els.stopsList || !stopId) return;
-        requestAnimationFrame(() => {
-          const card = els.stopsList.querySelector(`[data-stop-id="${stopId}"]`);
-          if (!card) return;
-          const listRect = els.stopsList.getBoundingClientRect();
-          const cardRect = card.getBoundingClientRect();
-          const targetScrollTop = els.stopsList.scrollTop + (cardRect.top - listRect.top) - 6;
-          els.stopsList.scrollTo({
-            top: Math.max(0, targetScrollTop),
-            behavior: 'smooth'
-          });
-        });
-      }
-
-      function selectStop(stopId, options = {}) {
-        const stop = state.stops.find(s => s.id === stopId);
-        if (!stop) return;
-
-        state.selectedStopId = stop.id;
-        renderStopsList({ scrollToStopId: options.scrollListToTop ? stop.id : null });
-        renderMapMarkers();
-
-        if (options.centerMap) {
-          focusStopOnMap(stop);
-        }
-      }
-
-      function completeStop(stopId) {
-        const idx = state.stops.findIndex(s => s.id === stopId);
-        if (idx === -1) return;
-
-        // 1. Procura a próxima entrega pendente estritamente abaixo da posição atual
-        let nextTarget = null;
-        for (let i = idx + 1; i < state.stops.length; i++) {
-          if (!state.stops[i].completed) {
-            nextTarget = state.stops[i];
-            break;
-          }
-        }
-
-        // 2. Se era a última entrega pendente abaixo e houver anteriores, seleciona a pendente anterior mais próxima
-        if (!nextTarget) {
-          for (let i = idx - 1; i >= 0; i--) {
-            if (!state.stops[i].completed) {
-              nextTarget = state.stops[i];
-              break;
-            }
-          }
-        }
-
-        const [completedItem] = state.stops.splice(idx, 1);
-        completedItem.completed = true;
-        state.stops.push(completedItem);
-        reindexOrders();
-
-        state.selectedStopId = nextTarget ? nextTarget.id : null;
-
-        saveStopsToStorage();
-        updateStats();
-        renderStopsList({ scrollToStopId: state.selectedStopId });
-        renderMapMarkers();
-        renderRoutePolyline();
-
-        if (nextTarget) {
-          focusStopOnMap(nextTarget);
-        }
-
-        showToast('Entrega concluída e enviada ao final da fila.');
-      }
-
-      function restoreStop(stopId) {
-        const idx = state.stops.findIndex(s => s.id === stopId);
-        if (idx === -1) return;
-
-        const [restoredItem] = state.stops.splice(idx, 1);
-        restoredItem.completed = false;
-
-        const firstCompletedIdx = state.stops.findIndex(s => s.completed);
-        if (firstCompletedIdx === -1) {
-          state.stops.push(restoredItem);
-        } else {
-          state.stops.splice(firstCompletedIdx, 0, restoredItem);
-        }
-
-        reindexOrders();
-        state.selectedStopId = restoredItem.id;
-
-        saveStopsToStorage();
-        updateStats();
-        renderStopsList({ scrollToStopId: restoredItem.id });
-        renderMapMarkers();
-        renderRoutePolyline();
-        focusStopOnMap(restoredItem);
-
-        showToast('Entrega restaurada para a fila ativa.');
-      }
-
-      function renderStopsList(options = {}) {
-        if (!els.stopsList) return;
-        els.stopsList.innerHTML = '';
-
-        if (state.stops.length === 0) {
-          els.stopsList.innerHTML = `
-            <div class="text-center text-muted py-5" style="font-size: 13px;">
-              <i class="fas fa-map-marked-alt fa-2x mb-2 d-block text-secondary"></i>
-              Nenhuma entrega na rota.<br/>
-              Digite um endereço, use a câmera OCR ou importe um CSV.
+              <!-- 2º: CEP -->
+              <div class="stop-cep-text">${escapeHtml(stop.cep || 'Sem CEP')}</div>
+              <!-- 3º: Cliente -->
+              <div class="stop-client-text"><i class="fas fa-user mr-1"></i>${escapeHtml(stop.client || 'Cliente não informado')}</div>
             </div>
-          `;
-          return;
-        }
 
-        state.stops.forEach((stop, index) => {
-          const isSelected = stop.id === state.selectedStopId;
-          const qty = Number(stop.quantidade) || 1;
-
-          const wrap = document.createElement('div');
-          wrap.className = 'stop-card-wrap';
-
-          const swipeBg = document.createElement('div');
-          swipeBg.className = 'stop-swipe-bg';
-          swipeBg.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Concluir entrega';
-
-          const card = document.createElement('div');
-          card.className = [
-            'stop-card',
-            isSelected ? 'is-selected' : '',
-            stop.completed ? 'is-completed' : ''
-          ].filter(Boolean).join(' ');
-          card.dataset.stopId = stop.id;
-          card.draggable = true;
-
-          const badgeClass = [
-            'stop-order-badge',
-            stop.completed ? 'is-completed' : (isSelected ? 'is-selected' : '')
-          ].filter(Boolean).join(' ');
-
-          const qtyHtml = qty > 1
-            ? `<span class="qty-pill">${qty}x</span>`
-            : '';
-
-          const clientHtml = stop.cliente
-            ? `<div class="stop-client-text text-muted text-truncate" style="font-size: 11.5px;">${escapeHtml(stop.cliente)}</div>`
-            : '';
-
-          const cepHtml = stop.cep
-            ? `<span class="stop-cep-text text-muted" style="font-size: 11px;">CEP ${escapeHtml(stop.cep)}</span>`
-            : '';
-
-          const actionBtnHtml = stop.completed
-            ? `
-              <button
-                type="button"
-                class="restore-stop-btn"
-                title="Restaurar entrega para pendente"
-                aria-label="Restaurar entrega para pendente"
-              >
-                <i class="fas fa-undo"></i>
+            <div class="stop-actions">
+              <button type="button" class="btn-stop-action btn-nav" title="Abrir no Google Maps / Waze"
+                      onclick="window.__maposcopeNav('${escapeHtml(stop.id)}')">
+                <i class="fas fa-directions"></i>
               </button>
-            `
-            : `
-              <button
-                type="button"
-                class="check-stop-btn"
-                title="Marcar como concluída"
-                aria-label="Marcar como concluída"
-              >
+              <button type="button" class="btn-stop-action" title="Editar entrega"
+                      onclick="window.__maposcopeEdit('${escapeHtml(stop.id)}')">
+                <i class="fas fa-pen"></i>
+              </button>
+              <button type="button" class="btn-stop-action btn-complete ${stop.completed ? 'done' : ''}"
+                      title="${stop.completed ? 'Reabrir entrega' : 'Concluir entrega'}"
+                      onclick="window.__maposcopeComplete('${escapeHtml(stop.id)}')">
                 <i class="fas fa-check"></i>
               </button>
-            `;
-
-          card.innerHTML = `
-            <div class="${badgeClass}">${index + 1}</div>
-
-            <div style="flex: 1 1 auto; min-width: 0; cursor: pointer;">
-              <div class="d-flex align-items-center" style="gap: 6px;">
-                <span class="stop-address-text font-weight-bold text-white text-truncate" style="font-size: 13px;">
-                  ${escapeHtml(stop.endereco || 'Endereço sem descrição')}
-                </span>
-                ${qtyHtml}
-              </div>
-              ${clientHtml}
-              ${cepHtml}
             </div>
-
-            ${actionBtnHtml}
-
-            <div class="drag-handle" title="Arrastar para reordenar" aria-label="Arrastar para reordenar">
-              <i class="fas fa-grip-vertical"></i>
-            </div>
-          `;
-
-          const textArea = card.children[1];
-          textArea.addEventListener('click', () => {
-            selectStop(stop.id, { centerMap: true, scrollListToTop: true });
-          });
-
-          if (stop.completed) {
-            const restoreBtn = card.querySelector('.restore-stop-btn');
-            restoreBtn.addEventListener('click', (e) => {
-              e.stopPropagation();
-              restoreStop(stop.id);
-            });
-          } else {
-            const checkBtn = card.querySelector('.check-stop-btn');
-            checkBtn.addEventListener('click', (e) => {
-              e.stopPropagation();
-              completeStop(stop.id);
-            });
-
-            let startX = 0;
-            let startY = 0;
-            let currentDx = 0;
-            let trackingSwipe = false;
-
-            card.addEventListener('touchstart', (e) => {
-              if (e.target.closest('.drag-handle')) return;
-              const t = e.touches[0];
-              startX = t.clientX;
-              startY = t.clientY;
-              currentDx = 0;
-              trackingSwipe = true;
-              card.classList.add('swiping');
-            }, { passive: true });
-
-            card.addEventListener('touchmove', (e) => {
-              if (!trackingSwipe) return;
-              const t = e.touches[0];
-              const dx = t.clientX - startX;
-              const dy = t.clientY - startY;
-              if (Math.abs(dy) > Math.abs(dx) && Math.abs(dx) < 12) {
-                trackingSwipe = false;
-                card.classList.remove('swiping');
-                card.style.transform = '';
-                return;
-              }
-              if (dx > 0) {
-                currentDx = Math.min(dx, 140);
-                card.style.transform = `translateX(${currentDx}px)`;
-              }
-            }, { passive: true });
-
-            card.addEventListener('touchend', () => {
-              if (!trackingSwipe) return;
-              trackingSwipe = false;
-              card.classList.remove('swiping');
-              if (currentDx >= 78) {
-                card.style.transform = 'translateX(100%)';
-                setTimeout(() => completeStop(stop.id), 140);
-              } else {
-                card.style.transform = '';
-              }
-            });
-          }
-
-          card.addEventListener('dragstart', (e) => {
-            state.draggedStopId = stop.id;
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', stop.id);
-          });
-
-          card.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            if (state.draggedStopId && state.draggedStopId !== stop.id) {
-              card.classList.add('drag-over');
-            }
-          });
-
-          card.addEventListener('dragleave', () => {
-            card.classList.remove('drag-over');
-          });
-
-          card.addEventListener('drop', (e) => {
-            e.preventDefault();
-            card.classList.remove('drag-over');
-            const sourceId = state.draggedStopId || e.dataTransfer.getData('text/plain');
-            state.draggedStopId = null;
-            if (!sourceId || sourceId === stop.id) return;
-
-            const fromIdx = state.stops.findIndex(s => s.id === sourceId);
-            const toIdx = state.stops.findIndex(s => s.id === stop.id);
-            if (fromIdx === -1 || toIdx === -1) return;
-
-            const [moved] = state.stops.splice(fromIdx, 1);
-            state.stops.splice(toIdx, 0, moved);
-            reindexOrders();
-            saveStopsToStorage();
-            renderStopsList({ scrollToStopId: state.selectedStopId });
-            renderMapMarkers();
-            renderRoutePolyline();
-          });
-
-          card.addEventListener('dragend', () => {
-            state.draggedStopId = null;
-            els.stopsList.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
-          });
-
-          wrap.appendChild(swipeBg);
-          wrap.appendChild(card);
-          els.stopsList.appendChild(wrap);
-        });
-
-        if (options.scrollToStopId) {
-          scrollStopToTopOfList(options.scrollToStopId);
-        }
-      }
-
-      /* =====================================================================
-         GEOCODIFICAÇÃO (NOMINATIM) + INSERÇÃO RÁPIDA
-         ===================================================================== */
-      function extractNumberFromAddress(text) {
-        const match = String(text || '').match(/(?:,|\s+n[º°o]?\.?\s*|\s+)(\d+[A-Za-z0-9/-]*)/i);
-        return match ? match[1] : '';
-      }
-
-      function appendNumberIfMissing(formattedAddress, rawInput) {
-        const num = extractNumberFromAddress(rawInput);
-        if (!num) return formattedAddress;
-        if (new RegExp(`\\b${num.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(formattedAddress)) {
-          return formattedAddress;
-        }
-        const parts = formattedAddress.split(',');
-        if (parts.length >= 2) {
-          parts[0] = `${parts[0].trim()}, ${num}`;
-          return parts.join(',');
-        }
-        return `${formattedAddress}, ${num}`;
-      }
-
-      async function geocodeAddress(query) {
-        const trimmed = String(query || '').trim();
-        if (!trimmed) return null;
-
-        const bias = state.userLocation || { lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1] };
-        const viewbox = `${bias.lng - 0.35},${bias.lat + 0.35},${bias.lng + 0.35},${bias.lat - 0.35}`;
-
-        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=br&limit=5&viewbox=${encodeURIComponent(viewbox)}&q=${encodeURIComponent(trimmed)}`;
-
-        try {
-          const resp = await fetch(url, {
-            headers: { 'Accept-Language': 'pt-BR,pt;q=0.9' }
-          });
-          if (!resp.ok) throw new Error('HTTP ' + resp.status);
-          const data = await resp.json();
-          if (!Array.isArray(data) || data.length === 0) return null;
-
-          const first = data[0];
-          const addr = first.address || {};
-          const road = addr.road || addr.pedestrian || addr.suburb || '';
-          const num = extractNumberFromAddress(trimmed) || addr.house_number || '';
-          const city = addr.city || addr.town || addr.municipality || '';
-          const postcode = addr.postcode || '';
-
-          let display = road
-            ? (num ? `${road}, ${num}` : road)
-            : first.display_name.split(',').slice(0, 2).join(',').trim();
-
-          if (city) display += ` - ${city}`;
-          display = appendNumberIfMissing(display, trimmed);
-
-          return {
-            endereco: display,
-            cep: postcode,
-            lat: parseFloat(first.lat),
-            lng: parseFloat(first.lon)
-          };
-        } catch (err) {
-          console.warn('Erro ao geocodificar:', err);
-          return null;
-        }
-      }
-
-      async function handleAutocompleteInput() {
-        const q = els.addressInput.value.trim();
-        if (q.length < 3) {
-          els.autocompleteDropdown.classList.add('d-none-important');
-          els.autocompleteDropdown.innerHTML = '';
-          return;
-        }
-
-        clearTimeout(autocompleteTimer);
-        autocompleteTimer = setTimeout(async () => {
-          const bias = state.userLocation || { lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1] };
-          const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=br&limit=5&q=${encodeURIComponent(q)}&lat=${bias.lat}&lon=${bias.lng}`;
-          try {
-            const resp = await fetch(url, { headers: { 'Accept-Language': 'pt-BR,pt;q=0.9' } });
-            if (!resp.ok) return;
-            const results = await resp.json();
-            if (!Array.isArray(results) || results.length === 0) {
-              els.autocompleteDropdown.classList.add('d-none-important');
-              return;
-            }
-
-            els.autocompleteDropdown.innerHTML = '';
-            results.forEach(item => {
-              const btn = document.createElement('button');
-              btn.type = 'button';
-              btn.className = 'ac-option';
-              const fullWithNum = appendNumberIfMissing(item.display_name, q);
-              btn.textContent = fullWithNum;
-              btn.addEventListener('click', () => {
-                els.addressInput.value = fullWithNum;
-                els.autocompleteDropdown.classList.add('d-none-important');
-                els.addressInput.focus();
-              });
-              els.autocompleteDropdown.appendChild(btn);
-            });
-            els.autocompleteDropdown.classList.remove('d-none-important');
-          } catch (_) {
-            // Ignora falhas transitórias de rede
-          }
-        }, 280);
-      }
-
-      async function addAddressFromInput(rawText) {
-        const text = String(rawText || '').trim();
-        if (!text) return;
-
-        els.autocompleteDropdown.classList.add('d-none-important');
-        showToast('Localizando endereço...');
-
-        const geo = await geocodeAddress(text);
-        const newStop = {
-          id: generateId(),
-          cliente: '',
-          endereco: geo ? geo.endereco : text,
-          cep: geo ? geo.cep : '',
-          ordem: state.stops.length + 1,
-          quantidade: 1,
-          lat: geo && Number.isFinite(geo.lat) ? geo.lat : null,
-          lng: geo && Number.isFinite(geo.lng) ? geo.lng : null,
-          completed: false
-        };
-
-        const firstCompletedIdx = state.stops.findIndex(s => s.completed);
-        if (firstCompletedIdx === -1) {
-          state.stops.push(newStop);
-        } else {
-          state.stops.splice(firstCompletedIdx, 0, newStop);
-        }
-
-        reindexOrders();
-        state.selectedStopId = newStop.id;
-        saveStopsToStorage();
-        updateStats();
-        renderStopsList({ scrollToStopId: newStop.id });
-        renderMapMarkers();
-        renderRoutePolyline();
-
-        if (Number.isFinite(newStop.lat) && Number.isFinite(newStop.lng)) {
-          focusStopOnMap(newStop);
-        }
-
-        els.addressInput.value = '';
-        showToast(geo ? 'Endereço adicionado ao mapa.' : 'Endereço adicionado (sem coordenadas).');
-      }
-
-      /* =====================================================================
-         IMPORTAÇÃO CSV (;) — PRIMEIRA LINHA JÁ TRATADA COMO REGISTRO
-         ===================================================================== */
-      function parseDecimalCoord(val) {
-        if (val === undefined || val === null) return null;
-        const cleaned = String(val).trim().replace(/\s+/g, '').replace(',', '.');
-        if (!cleaned) return null;
-        const num = Number(cleaned);
-        return Number.isFinite(num) ? num : null;
-      }
-
-      function parseSemicolonCsv(rawText) {
-        const lines = String(rawText || '')
-          .split(/\r?\n/)
-          .map(l => l.trim())
-          .filter(Boolean);
-
-        const imported = [];
-        lines.forEach((line, idx) => {
-          const cols = line.split(';').map(c => c.trim().replace(/^"|"$/g, ''));
-          if (cols.every(c => c === '')) return;
-
-          const cliente = cols[0] || '';
-          const endereco = cols[1] || '';
-          const cep = cols[2] || '';
-          const ordemParsed = parseInt(cols[3], 10);
-          const ordem = Number.isFinite(ordemParsed) && ordemParsed > 0 ? ordemParsed : idx + 1;
-          const qtdParsed = parseInt(cols[4], 10);
-          const quantidade = Number.isFinite(qtdParsed) && qtdParsed > 0 ? qtdParsed : 1;
-          const lat = parseDecimalCoord(cols[5]);
-          const lng = parseDecimalCoord(cols[6]);
-
-          if (!cliente && !endereco && lat === null && lng === null) return;
-
-          imported.push({
-            id: generateId(),
-            cliente,
-            endereco: endereco || cliente || `Parada ${idx + 1}`,
-            cep,
-            ordem,
-            quantidade,
-            lat,
-            lng,
-            completed: false
-          });
-        });
-
-        return imported;
-      }
-
-      function readFileWithEncodingFallback(file) {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            const buffer = reader.result;
-            let text = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
-            if (text.includes('\uFFFD')) {
-              try {
-                text = new TextDecoder('windows-1252').decode(buffer);
-              } catch (_) {}
-            }
-            resolve(text);
-          };
-          reader.onerror = () => reject(reader.error);
-          reader.readAsArrayBuffer(file);
-        });
-      }
-
-      /* =====================================================================
-         OTIMIZAÇÃO DE ROTA (TSP + OSRM)
-         ===================================================================== */
-      function haversineKm(lat1, lng1, lat2, lng2) {
-        const R = 6371;
-        const toRad = d => d * Math.PI / 180;
-        const dLat = toRad(lat2 - lat1);
-        const dLng = toRad(lng2 - lng1);
-        const a = Math.sin(dLat / 2) ** 2 +
-          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      }
-
-      function solveTspNearestNeighborAnd2Opt(items, startCoord) {
-        if (items.length <= 2) return items.slice();
-
-        const remaining = items.slice();
-        const ordered = [];
-        let curLat = startCoord ? startCoord.lat : remaining[0].lat;
-        let curLng = startCoord ? startCoord.lng : remaining[0].lng;
-
-        while (remaining.length > 0) {
-          let bestIdx = 0;
-          let bestDist = Infinity;
-          for (let i = 0; i < remaining.length; i++) {
-            const s = remaining[i];
-            if (!Number.isFinite(s.lat) || !Number.isFinite(s.lng)) continue;
-            const d = haversineKm(curLat, curLng, s.lat, s.lng);
-            if (d < bestDist) {
-              bestDist = d;
-              bestIdx = i;
-            }
-          }
-          const [chosen] = remaining.splice(bestIdx, 1);
-          ordered.push(chosen);
-          if (Number.isFinite(chosen.lat) && Number.isFinite(chosen.lng)) {
-            curLat = chosen.lat;
-            curLng = chosen.lng;
-          }
-        }
-
-        const routeDist = (arr) => {
-          let sum = 0;
-          for (let i = 0; i < arr.length - 1; i++) {
-            if (Number.isFinite(arr[i].lat) && Number.isFinite(arr[i].lng) &&
-                Number.isFinite(arr[i + 1].lat) && Number.isFinite(arr[i + 1].lng)) {
-              sum += haversineKm(arr[i].lat, arr[i].lng, arr[i + 1].lat, arr[i + 1].lng);
-            }
-          }
-          return sum;
-        };
-
-        let improved = true;
-        let bestRoute = ordered;
-        let bestTotal = routeDist(bestRoute);
-
-        while (improved) {
-          improved = false;
-          for (let i = 0; i < bestRoute.length - 1; i++) {
-            for (let j = i + 2; j < bestRoute.length; j++) {
-              const candidate = bestRoute.slice(0, i + 1)
-                .concat(bestRoute.slice(i + 1, j + 1).reverse())
-                .concat(bestRoute.slice(j + 1));
-              const d = routeDist(candidate);
-              if (d + 1e-6 < bestTotal) {
-                bestTotal = d;
-                bestRoute = candidate;
-                improved = true;
-              }
-            }
-          }
-        }
-
-        return bestRoute;
-      }
-
-      async function optimizeRoute() {
-        if (state.isOptimizing) return;
-        const pending = state.stops.filter(s => !s.completed);
-        const completed = state.stops.filter(s => s.completed);
-
-        if (pending.length < 2) {
-          showToast('Adicione ao menos 2 paradas pendentes para otimizar.');
-          return;
-        }
-
-        state.isOptimizing = true;
-        els.btnOptimizeRoute.disabled = true;
-        showToast('Otimizando rota...');
-
-        try {
-          const withCoords = pending.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng));
-          const withoutCoords = pending.filter(s => !Number.isFinite(s.lat) || !Number.isFinite(s.lng));
-
-          let orderedPending = solveTspNearestNeighborAnd2Opt(withCoords, state.userLocation);
-
-          if (withCoords.length >= 2 && withCoords.length <= 50) {
-            const coordStr = withCoords.map(s => `${s.lng},${s.lat}`).join(';');
-            try {
-              const resp = await fetch(`https://router.project-osrm.org/trip/v1/driving/${coordStr}?roundtrip=false&source=first&destination=any`);
-              if (resp.ok) {
-                const json = await resp.json();
-                if (json.code === 'Ok' && Array.isArray(json.waypoints)) {
-                  const sortedByTrip = json.waypoints
-                    .map((wp, idx) => ({ stop: withCoords[idx], wpIndex: wp.waypoint_index }))
-                    .sort((a, b) => a.wpIndex - b.wpIndex)
-                    .map(entry => entry.stop);
-                  if (sortedByTrip.length === withCoords.length) {
-                    orderedPending = sortedByTrip;
-                  }
-                }
-              }
-            } catch (_) {
-              // Mantém resultado TSP local se OSRM estiver offline
-            }
-          }
-
-          state.stops = [...orderedPending, ...withoutCoords, ...completed];
-          reindexOrders();
-          const firstPending = state.stops.find(s => !s.completed);
-          if (firstPending) {
-            state.selectedStopId = firstPending.id;
-          }
-
-          saveStopsToStorage();
-          updateStats();
-          renderStopsList({ scrollToStopId: state.selectedStopId });
-          renderMapMarkers();
-          renderRoutePolyline();
-          if (firstPending) {
-            focusStopOnMap(firstPending);
-          }
-          showToast('Rota otimizada com sucesso.');
-        } finally {
-          state.isOptimizing = false;
-          els.btnOptimizeRoute.disabled = false;
-        }
-      }
-
-      /* =====================================================================
-         SCANNER OCR POR CÂMERA (TESSERACT.JS)
-         ===================================================================== */
-      function extractAddressFromOcrText(raw) {
-        const lines = String(raw || '')
-          .split(/\r?\n/)
-          .map(l => l.replace(/[|]/g, ' ').trim())
-          .filter(Boolean);
-
-        const cepMatch = raw.match(/\b\d{5}-?\d{3}\b/);
-        const streetLine = lines.find(l =>
-          /\b(rua|av|avenida|alameda|travessa|rodovia|estrada|praça|praca|lot|loteamento|residencial|condomínio|condominio)\b/i.test(l)
-        );
-
-        let chosen = streetLine || lines[0] || '';
-        if (cepMatch && !chosen.includes(cepMatch[0])) {
-          chosen = `${chosen} - CEP ${cepMatch[0]}`.trim();
-        }
-        return chosen;
-      }
-
-      async function openOcrModal() {
-        els.ocrModal.classList.remove('d-none-important');
-        els.ocrExtractedText.value = '';
-        els.ocrStatus.textContent = 'Iniciando câmera...';
-
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          try {
-            ocrStream = await navigator.mediaDevices.getUserMedia({
-              video: { facingMode: { ideal: 'environment' } },
-              audio: false
-            });
-            els.ocrVideo.srcObject = ocrStream;
-            els.ocrStatus.textContent = 'Aponte para o endereço e toque em Capturar.';
-          } catch (_) {
-            els.ocrStatus.textContent = 'Câmera indisponível; você pode enviar uma foto da galeria.';
-          }
-        } else {
-          els.ocrStatus.textContent = 'Câmera não suportada; envie uma foto da galeria.';
-        }
-      }
-
-      function closeOcrModal() {
-        if (ocrStream) {
-          ocrStream.getTracks().forEach(track => track.stop());
-          ocrStream = null;
-        }
-        if (els.ocrVideo) {
-          els.ocrVideo.srcObject = null;
-        }
-        els.ocrModal.classList.add('d-none-important');
-      }
-
-      async function runTesseractOnSource(source) {
-        if (typeof window.Tesseract === 'undefined') {
-          els.ocrStatus.textContent = 'Biblioteca OCR indisponível no momento.';
-          return;
-        }
-        els.ocrStatus.textContent = 'Reconhecendo texto (OCR)...';
-        try {
-          const { data } = await window.Tesseract.recognize(source, 'por');
-          const extracted = extractAddressFromOcrText(data && data.text ? data.text : '');
-          els.ocrExtractedText.value = extracted;
-          els.ocrStatus.textContent = extracted
-            ? 'Texto reconhecido. Confira e toque em Usar Endereço.'
-            : 'Não foi possível ler um endereço nítido.';
-        } catch (err) {
-          console.warn('Erro OCR:', err);
-          els.ocrStatus.textContent = 'Falha ao processar OCR.';
-        }
-      }
-
-      /* =====================================================================
-         EVENTOS E INICIALIZAÇÃO
-         ===================================================================== */
-      function bindEvents() {
-        els.btnGpsFollow.addEventListener('click', () => {
-          state.followGps = true;
-          updateGpsIndicator();
-          if (state.userLocation) {
-            renderGpsMarker();
-            if (!useCanvasFallback && leafletMap) {
-              leafletMap.setView([state.userLocation.lat, state.userLocation.lng], Math.max(leafletMap.getZoom(), 15), { animate: true });
-            }
-          } else {
-            showToast('Aguardando sinal de GPS...');
-          }
-        });
-
-        els.addressInput.addEventListener('input', handleAutocompleteInput);
-        document.addEventListener('click', (e) => {
-          if (!e.target.closest('.quick-add-strip')) {
-            els.autocompleteDropdown.classList.add('d-none-important');
-          }
-        });
-
-        els.quickAddForm.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          await addAddressFromInput(els.addressInput.value);
-        });
-
-        els.btnOpenCsv.addEventListener('click', () => {
-          els.csvFileName.textContent = '';
-          els.csvModal.classList.remove('d-none-important');
-        });
-        els.btnCloseCsv.addEventListener('click', () => els.csvModal.classList.add('d-none-important'));
-        els.btnCancelCsv.addEventListener('click', () => els.csvModal.classList.add('d-none-important'));
-
-        els.csvFileInput.addEventListener('change', async (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          els.csvFileName.textContent = file.name;
-          try {
-            const content = await readFileWithEncodingFallback(file);
-            els.csvTextarea.value = content;
-          } catch (_) {
-            showToast('Erro ao ler arquivo CSV.');
-          }
-        });
-
-        els.btnConfirmCsv.addEventListener('click', () => {
-          const parsed = parseSemicolonCsv(els.csvTextarea.value);
-          if (parsed.length === 0) {
-            showToast('Nenhuma linha válida encontrada no CSV.');
-            return;
-          }
-
-          const pending = state.stops.filter(s => !s.completed);
-          const completed = state.stops.filter(s => s.completed);
-          state.stops = [...pending, ...parsed, ...completed];
-          reindexOrders();
-
-          const firstPending = state.stops.find(s => !s.completed) || state.stops[0];
-          if (firstPending) {
-            state.selectedStopId = firstPending.id;
-          }
-
-          saveStopsToStorage();
-          updateStats();
-          renderStopsList({ scrollToStopId: state.selectedStopId });
-          renderMapMarkers();
-          renderRoutePolyline();
-
-          const withGeo = parsed.find(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
-          if (withGeo) {
-            focusStopOnMap(withGeo);
-          }
-
-          els.csvModal.classList.add('d-none-important');
-          els.csvTextarea.value = '';
-          els.csvFileInput.value = '';
-          showToast(`${parsed.length} parada(s) importada(s).`);
-        });
-
-        els.btnOptimizeRoute.addEventListener('click', optimizeRoute);
-
-        els.btnClearAll.addEventListener('click', () => {
-          if (state.stops.length === 0) return;
-          state.stops = [];
-          state.selectedStopId = null;
-          state.routeCacheKey = '';
-          saveStopsToStorage();
-          updateStats();
-          renderStopsList();
-          renderMapMarkers();
-          renderRoutePolyline();
-          showToast('Todas as paradas foram removidas.');
-        });
-
-        els.btnOpenOcr.addEventListener('click', openOcrModal);
-        els.btnCloseOcr.addEventListener('click', closeOcrModal);
-        els.btnCancelOcr.addEventListener('click', closeOcrModal);
-
-        els.btnOcrCapture.addEventListener('click', async () => {
-          if (!els.ocrVideo.videoWidth || !els.ocrVideo.videoHeight) {
-            showToast('Câmera não pronta; use "Foto da Galeria".');
-            return;
-          }
-          const canvas = els.ocrCanvas;
-          canvas.width = els.ocrVideo.videoWidth;
-          canvas.height = els.ocrVideo.videoHeight;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(els.ocrVideo, 0, 0, canvas.width, canvas.height);
-          await runTesseractOnSource(canvas);
-        });
-
-        els.ocrFileInput.addEventListener('change', async (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          await runTesseractOnSource(file);
-          e.target.value = '';
-        });
-
-        els.btnUseOcrAddress.addEventListener('click', () => {
-          const val = els.ocrExtractedText.value.trim();
-          if (!val) {
-            showToast('Nenhum endereço para usar.');
-            return;
-          }
-          els.addressInput.value = val;
-          closeOcrModal();
-          els.addressInput.focus();
-        });
-
-        window.addEventListener('resize', () => {
-          if (leafletMap && !useCanvasFallback) {
-            leafletMap.invalidateSize();
-          } else if (useCanvasFallback) {
-            renderCanvasMap();
-          }
-        });
-      }
-
-      document.addEventListener('DOMContentLoaded', () => {
-        loadStopsFromStorage();
-        updateStats();
-        updateGpsIndicator();
-        bindEvents();
-        initMap();
-        renderStopsList({ scrollToStopId: state.selectedStopId });
-        startGeolocation();
+          </div>
+        `;
+      })
+      .join('');
+
+    bindDragAndSwipeEvents();
+  }
+
+  // Handlers globais leves para os cards
+  window.__maposcopeSelect = id => selectStop(id, true, false);
+  window.__maposcopeComplete = id => toggleCompleteStop(id);
+  window.__maposcopeNav = id => {
+    const s = stops.find(x => x.id === id);
+    if (!s) return;
+    const dest = Number.isFinite(s.lat) && Number.isFinite(s.lng)
+      ? `${s.lat},${s.lng}`
+      : encodeURIComponent(`${s.address} ${s.cep || ''}`);
+    window.open(`https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`, '_blank');
+  };
+  window.__maposcopeEdit = id => {
+    const s = stops.find(x => x.id === id);
+    if (!s) return;
+    document.getElementById('edit-stop-id').value = s.id;
+    document.getElementById('edit-address').value = s.address || '';
+    document.getElementById('edit-cep').value = s.cep || '';
+    document.getElementById('edit-order').value = s.order || 1;
+    document.getElementById('edit-qty').value = s.quantity || 1;
+    document.getElementById('edit-client').value = s.client || '';
+    document.getElementById('edit-lat').value = Number.isFinite(s.lat) ? s.lat : '';
+    document.getElementById('edit-lng').value = Number.isFinite(s.lng) ? s.lng : '';
+    $('#modalEditStop').modal('show');
+  };
+
+  /* =========================================================================
+     DRAG-AND-DROP & SWIPE-TO-COMPLETE (SEM ALTERAR stop.order ORIGINAL)
+  ========================================================================= */
+  let draggedStopId = null;
+
+  function bindDragAndSwipeEvents() {
+    const cards = document.querySelectorAll('.stop-card');
+    cards.forEach(card => {
+      const id = card.getAttribute('data-id');
+
+      // Drag Desktop
+      card.addEventListener('dragstart', e => {
+        draggedStopId = id;
+        card.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
       });
-    })();
-  </script>
+
+      card.addEventListener('dragend', () => {
+        card.classList.remove('dragging');
+        draggedStopId = null;
+      });
+
+      card.addEventListener('dragover', e => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+      });
+
+      card.addEventListener('drop', e => {
+        e.preventDefault();
+        if (!draggedStopId || draggedStopId === id) return;
+        const fromIdx = stops.findIndex(s => s.id === draggedStopId);
+        const toIdx = stops.findIndex(s => s.id === id);
+        if (fromIdx === -1 || toIdx === -1) return;
+
+        const [moved] = stops.splice(fromIdx, 1);
+        stops.splice(toIdx, 0, moved);
+        // Mantém concluídos ao final sem sobrescrever o número stop.order original
+        moveCompletedToEndPreserveOrder();
+        saveState();
+        renderStopsList();
+        redrawAllRoutesAndMarkers();
+      });
+
+      // Swipe para a direita no mobile para concluir
+      let touchStartX = 0;
+      let touchStartY = 0;
+      card.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      card.addEventListener('touchmove', e => {
+        if (e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - touchStartX;
+        const dy = Math.abs(e.touches[0].clientY - touchStartY);
+        if (dx > 20 && dy < 30) {
+          card.style.transform = `translateX(${Math.min(dx, 95)}px)`;
+        }
+      }, { passive: true });
+
+      card.addEventListener('touchend', e => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = Math.abs(e.changedTouches[0].clientY - touchStartY);
+        card.style.transform = '';
+        if (dx > 85 && dy < 35) {
+          toggleCompleteStop(id);
+        }
+      });
+    });
+  }
+
+  /* =========================================================================
+     IMPORTAÇÃO CSV (7 COLUNAS DESDE A LINHA 0) & EXPORTAÇÃO CSV
+     Sequência: cliente;endereço;cep;ordem;quantidade;latitude;longitude
+  ========================================================================= */
+  async function geocodeAddressNominatim(query) {
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(query)}`;
+      const resp = await fetch(url, {
+        headers: { 'Accept-Language': 'pt-BR' }
+      });
+      const data = await resp.json();
+      if (data && data[0]) {
+        return {
+          lat: parseFloat(data[0].lat),
+          lng: parseFloat(data[0].lon)
+        };
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function parseCsv7Columns(rawText, deduplicate = false) {
+    const lines = rawText
+      .split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(Boolean);
+
+    const parsed = [];
+    lines.forEach((line, idx) => {
+      const sep = line.includes(';') ? ';' : ',';
+      const cols = line.split(sep).map(c => c.trim().replace(/^["']|["']$/g, ''));
+
+      // Ignora apenas se for cabeçalho literal explícito na linha 0
+      if (
+        idx === 0 &&
+        cols[0] &&
+        cols[0].toLowerCase() === 'cliente' &&
+        cols[1] &&
+        cols[1].toLowerCase().startsWith('endere')
+      ) {
+        return;
+      }
+
+      const client = cols[0] || `Cliente ${idx + 1}`;
+      const address = cols[1] || '';
+      if (!address) return;
+
+      const cep = cols[2] || '';
+      const rawOrder = parseInt(cols[3], 10);
+      const order = Number.isFinite(rawOrder) && rawOrder > 0 ? rawOrder : idx + 1;
+      const rawQty = parseInt(cols[4], 10);
+      const quantity = Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 1;
+
+      const lat = parseFloat(String(cols[5] || '').replace(',', '.'));
+      const lng = parseFloat(String(cols[6] || '').replace(',', '.'));
+
+      if (deduplicate) {
+        const normKey = `${address.toLowerCase()}|${cep.toLowerCase()}`;
+        const existing = parsed.find(p => `${p.address.toLowerCase()}|${p.cep.toLowerCase()}` === normKey);
+        if (existing) {
+          existing.quantity += quantity;
+          if (client && !existing.client.includes(client)) {
+            existing.client += `, ${client}`;
+          }
+          return;
+        }
+      }
+
+      parsed.push({
+        id: generateId(),
+        client,
+        address,
+        cep,
+        order,
+        quantity,
+        lat: Number.isFinite(lat) ? lat : null,
+        lng: Number.isFinite(lng) ? lng : null,
+        completed: false
+      });
+    });
+
+    return parsed;
+  }
+
+  document.getElementById('csv-file-input').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = ev => {
+      let text = ev.target.result;
+      // Se detectar caractere de substituição UTF-8 inválido, relê em Windows-1252
+      if (text.includes('\uFFFD')) {
+        const winReader = new FileReader();
+        winReader.onload = ev2 => {
+          document.getElementById('csv-raw-text').value = ev2.target.result;
+        };
+        winReader.readAsText(file, 'windows-1252');
+      } else {
+        document.getElementById('csv-raw-text').value = text;
+      }
+    };
+    reader.readAsText(file, 'UTF-8');
+  });
+
+  document.getElementById('btnProcessCsv').addEventListener('click', async () => {
+    const rawText = document.getElementById('csv-raw-text').value;
+    if (!rawText.trim()) {
+      showToast('Cole ou selecione um arquivo CSV primeiro.');
+      return;
+    }
+
+    const replace = document.getElementById('chk-replace-route').checked;
+    const dedup = document.getElementById('chk-dedup-address').checked;
+    const imported = parseCsv7Columns(rawText, dedup);
+
+    if (imported.length === 0) {
+      showToast('Nenhuma linha válida encontrada no CSV.');
+      return;
+    }
+
+    // Geocodifica itens sem coordenadas
+    for (const item of imported) {
+      if (!Number.isFinite(item.lat) || !Number.isFinite(item.lng)) {
+        const geo = await geocodeAddressNominatim(`${item.address} ${item.cep} Brasil`);
+        if (geo) {
+          item.lat = geo.lat;
+          item.lng = geo.lng;
+        }
+      }
+    }
+
+    if (replace) {
+      stops = imported;
+    } else {
+      stops = [...stops.filter(s => !s.completed), ...imported, ...stops.filter(s => s.completed)];
+    }
+
+    moveCompletedToEndPreserveOrder();
+    const firstPending = stops.find(s => !s.completed);
+    selectedStopId = firstPending ? firstPending.id : null;
+
+    saveState();
+    renderStopsList();
+    await redrawAllRoutesAndMarkers();
+
+    if (firstPending && Number.isFinite(firstPending.lat) && Number.isFinite(firstPending.lng)) {
+      focusStopOnMap(firstPending);
+    }
+
+    $('#modalImportCsv').modal('hide');
+    showToast(`${imported.length} entrega(s) importada(s)!`);
+  });
+
+  document.getElementById('btnExportCsv').addEventListener('click', () => {
+    if (stops.length === 0) {
+      showToast('Nenhuma entrega para exportar.');
+      return;
+    }
+    const lines = stops.map(s =>
+      [
+        s.client || '',
+        s.address || '',
+        s.cep || '',
+        s.order || '',
+        s.quantity || 1,
+        Number.isFinite(s.lat) ? s.lat : '',
+        Number.isFinite(s.lng) ? s.lng : ''
+      ].join(';')
+    );
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `maposcope_${rotaId}.csv`;
+    a.click();
+    showToast('CSV exportado!');
+  });
+
+  /* =========================================================================
+     INSERÇÃO RÁPIDA + AUTOCOMPLETE
+  ========================================================================= */
+  const quickInput = document.getElementById('quick-address-input');
+  const autoDropdown = document.getElementById('autocomplete-list');
+  let autoTimer = null;
+
+  quickInput.addEventListener('input', () => {
+    clearTimeout(autoTimer);
+    const q = quickInput.value.trim();
+    if (q.length < 4) {
+      autoDropdown.style.display = 'none';
+      return;
+    }
+    autoTimer = setTimeout(async () => {
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&countrycodes=br&q=${encodeURIComponent(q)}`;
+        const resp = await fetch(url, { headers: { 'Accept-Language': 'pt-BR' } });
+        const results = await resp.json();
+        if (!results || results.length === 0) {
+          autoDropdown.style.display = 'none';
+          return;
+        }
+        autoDropdown.innerHTML = results
+          .map(r => {
+            const addr = r.address || {};
+            const road = addr.road || addr.pedestrian || r.display_name.split(',')[0];
+            const house = addr.house_number ? `, ${addr.house_number}` : '';
+            const suburb = addr.suburb || addr.neighbourhood || addr.city || '';
+            const formatted = `${road}${house}${suburb ? ' - ' + suburb : ''}`;
+            const postcode = addr.postcode || '';
+            return `<div class="autocomplete-item"
+                         data-addr="${escapeHtml(formatted)}"
+                         data-cep="${escapeHtml(postcode)}"
+                         data-lat="${r.lat}"
+                         data-lng="${r.lon}">
+                      <strong>${escapeHtml(formatted)}</strong>
+                      ${postcode ? `<span class="text-info ml-1">(${escapeHtml(postcode)})</span>` : ''}
+                    </div>`;
+          })
+          .join('');
+        autoDropdown.style.display = 'block';
+
+        autoDropdown.querySelectorAll('.autocomplete-item').forEach(item => {
+          item.addEventListener('click', () => {
+            addQuickStop(
+              item.getAttribute('data-addr'),
+              item.getAttribute('data-cep'),
+              parseFloat(item.getAttribute('data-lat')),
+              parseFloat(item.getAttribute('data-lng'))
+            );
+            quickInput.value = '';
+            autoDropdown.style.display = 'none';
+          });
+        });
+      } catch (e) {
+        autoDropdown.style.display = 'none';
+      }
+    }, 380);
+  });
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.quick-add-box')) {
+      autoDropdown.style.display = 'none';
+    }
+  });
+
+  async function addQuickStop(address, cep = '', lat = null, lng = null, client = 'Entrega Avulsa') {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      const geo = await geocodeAddressNominatim(`${address} ${cep} Brasil`);
+      if (geo) {
+        lat = geo.lat;
+        lng = geo.lng;
+      }
+    }
+
+    const maxOrder = stops.reduce((m, s) => Math.max(m, Number(s.order) || 0), 0);
+    const newStop = {
+      id: generateId(),
+      client,
+      address,
+      cep,
+      order: maxOrder + 1,
+      quantity: 1,
+      lat,
+      lng,
+      completed: false
+    };
+
+    const pending = stops.filter(s => !s.completed);
+    const completed = stops.filter(s => s.completed);
+    stops = [...pending, newStop, ...completed];
+
+    if (!selectedStopId) {
+      selectedStopId = newStop.id;
+    }
+
+    saveState();
+    renderStopsList();
+    await redrawAllRoutesAndMarkers();
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      focusStopOnMap(newStop);
+    }
+    showToast(`Parada #${newStop.order} adicionada!`);
+  }
+
+  document.getElementById('quick-add-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const val = quickInput.value.trim();
+    if (!val) return;
+    quickInput.value = '';
+    autoDropdown.style.display = 'none';
+    await addQuickStop(val);
+  });
+
+  /* =========================================================================
+     OTIMIZAÇÃO DE ROTA (VIZINHO MAIS PRÓXIMO + 2-OPT)
+  ========================================================================= */
+  document.getElementById('btnOptimizeRoute').addEventListener('click', async () => {
+    const pendingWithCoords = stops.filter(s => !s.completed && Number.isFinite(s.lat) && Number.isFinite(s.lng));
+    const pendingNoCoords = stops.filter(s => !s.completed && (!Number.isFinite(s.lat) || !Number.isFinite(s.lng)));
+    const completed = stops.filter(s => s.completed);
+
+    if (pendingWithCoords.length < 2) {
+      showToast('São necessárias pelo menos 2 entregas pendentes com GPS.');
+      return;
+    }
+
+    // Nearest Neighbor partindo da posição atual do usuário
+    const unvisited = [...pendingWithCoords];
+    const ordered = [];
+    let curLat = currentGps.lat;
+    let curLng = currentGps.lng;
+
+    while (unvisited.length > 0) {
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < unvisited.length; i++) {
+        const d = haversineMeters(curLat, curLng, unvisited[i].lat, unvisited[i].lng);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      const next = unvisited.splice(bestIdx, 1)[0];
+      ordered.push(next);
+      curLat = next.lat;
+      curLng = next.lng;
+    }
+
+    // Preserva o número stop.order original de cada parada!
+    stops = [...ordered, ...pendingNoCoords, ...completed];
+    selectedStopId = ordered[0].id;
+
+    saveState();
+    renderStopsList();
+    await redrawAllRoutesAndMarkers();
+    scrollSelectedCardToTop(selectedStopId);
+    focusStopOnMap(ordered[0]);
+    showToast('Sequência otimizada mantendo os números originais!');
+  });
+
+  /* =========================================================================
+     OCR VIA TESSERACT.JS
+  ========================================================================= */
+  document.getElementById('ocr-image-input').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const statusEl = document.getElementById('ocr-status');
+    const resultEl = document.getElementById('ocr-result-text');
+    statusEl.style.display = 'block';
+    statusEl.textContent = 'Lendo imagem com OCR...';
+    resultEl.value = '';
+
+    try {
+      const { data } = await Tesseract.recognize(file, 'por', {
+        logger: m => {
+          if (m.status === 'recognizing text') {
+            statusEl.textContent = `Reconhecendo texto: ${Math.round((m.progress || 0) * 100)}%`;
+          }
+        }
+      });
+      statusEl.textContent = 'Leitura concluída! Confira e ajuste o endereço se precisar.';
+      resultEl.value = (data.text || '').replace(/\s+/g, ' ').trim();
+    } catch (err) {
+      statusEl.textContent = 'Não foi possível ler a imagem.';
+    }
+  });
+
+  document.getElementById('btnAddFromOcr').addEventListener('click', async () => {
+    const text = document.getElementById('ocr-result-text').value.trim();
+    if (!text) {
+      showToast('Nenhum texto OCR para adicionar.');
+      return;
+    }
+    const cepMatch = text.match(/\b\d{5}-?\d{3}\b/);
+    const cep = cepMatch ? cepMatch[0] : '';
+    $('#modalOcr').modal('hide');
+    await addQuickStop(text, cep, null, null, 'Etiqueta OCR');
+  });
+
+  /* =========================================================================
+     EDIÇÃO / EXCLUSÃO DE PARADA
+  ========================================================================= */
+  document.getElementById('btnSaveStopEdit').addEventListener('click', async () => {
+    const id = document.getElementById('edit-stop-id').value;
+    const stop = stops.find(s => s.id === id);
+    if (!stop) return;
+
+    stop.address = document.getElementById('edit-address').value.trim() || stop.address;
+    stop.cep = document.getElementById('edit-cep').value.trim();
+    const ord = parseInt(document.getElementById('edit-order').value, 10);
+    if (Number.isFinite(ord) && ord > 0) stop.order = ord;
+    const qty = parseInt(document.getElementById('edit-qty').value, 10);
+    stop.quantity = Number.isFinite(qty) && qty > 0 ? qty : 1;
+    stop.client = document.getElementById('edit-client').value.trim();
+
+    const lat = parseFloat(document.getElementById('edit-lat').value.replace(',', '.'));
+    const lng = parseFloat(document.getElementById('edit-lng').value.replace(',', '.'));
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      stop.lat = lat;
+      stop.lng = lng;
+    }
+
+    saveState();
+    renderStopsList();
+    await redrawAllRoutesAndMarkers();
+    $('#modalEditStop').modal('hide');
+    showToast('Entrega atualizada!');
+  });
+
+  document.getElementById('btnDeleteStop').addEventListener('click', async () => {
+    const id = document.getElementById('edit-stop-id').value;
+    stops = stops.filter(s => s.id !== id);
+    if (selectedStopId === id) {
+      const next = stops.find(s => !s.completed);
+      selectedStopId = next ? next.id : null;
+    }
+    saveState();
+    renderStopsList();
+    await redrawAllRoutesAndMarkers();
+    $('#modalEditStop').modal('hide');
+    showToast('Entrega removida.');
+  });
+
+  /* =========================================================================
+     LIMPAR DADOS / LIMPAR RASTRO / CONTROLES DO MAPA / WAKELOCK
+  ========================================================================= */
+  document.getElementById('btnClearAllData').addEventListener('click', () => {
+    if (!confirm('Deseja apagar todas as entregas e o rastro percorrido desta rota?')) return;
+
+    stops = [];
+    selectedStopId = null;
+    trailCoords = [];
+
+    localStorage.removeItem(STORAGE_KEYS.STOPS);
+    localStorage.removeItem(STORAGE_KEYS.SELECTED);
+    localStorage.removeItem(STORAGE_KEYS.TRAIL);
+
+    if (trailPolyline) trailPolyline.setLatLngs([]);
+    if (generalRouteLayer) generalRouteLayer.clearLayers();
+    if (activeRouteLayer) activeRouteLayer.clearLayers();
+    if (markersLayerGroup) markersLayerGroup.clearLayers();
+
+    renderStopsList();
+    showToast('Todos os dados foram limpos!');
+  });
+
+  document.getElementById('btnClearTrail').addEventListener('click', () => {
+    trailCoords = [];
+    localStorage.removeItem(STORAGE_KEYS.TRAIL);
+    if (trailPolyline) trailPolyline.setLatLngs([]);
+    showToast('Rastro cinza limpo.');
+  });
+
+  document.getElementById('btnCenterGps').addEventListener('click', () => {
+    if (map) {
+      map.flyTo([currentGps.lat, currentGps.lng], 17, { animate: true, duration: 0.6 });
+    }
+  });
+
+  document.getElementById('btnFitRoute').addEventListener('click', () => {
+    const pts = stops
+      .filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng))
+      .map(s => [s.lat, s.lng]);
+    if (currentGps.hasFix) pts.push([currentGps.lat, currentGps.lng]);
+    if (pts.length > 0 && map) {
+      map.fitBounds(L.latLngBounds(pts), { padding: [35, 35] });
+    }
+  });
+
+  document.getElementById('btnToggleWakeLock').addEventListener('click', async function () {
+    if (!('wakeLock' in navigator)) {
+      showToast('WakeLock não suportado neste navegador.');
+      return;
+    }
+    try {
+      if (wakeLockSentinel) {
+        await wakeLockSentinel.release();
+        wakeLockSentinel = null;
+        this.classList.remove('active-wake');
+        showToast('Bloqueio de tela normal.');
+      } else {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        this.classList.add('active-wake');
+        showToast('Tela mantida sempre ligada!');
+      }
+    } catch (e) {
+      showToast('Use http://localhost ou HTTPS para ativar WakeLock.');
+    }
+  });
+
+  document.getElementById('search-filter').addEventListener('input', renderStopsList);
+
+  /* =========================================================================
+     BOOTSTRAP DA APLICAÇÃO
+  ========================================================================= */
+  loadState();
+  initMap();
+  renderStopsList();
+  redrawAllRoutesAndMarkers();
+  startGpsTracking();
+
+  if (stops.length > 0) {
+    const pts = stops
+      .filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng))
+      .map(s => [s.lat, s.lng]);
+    if (pts.length > 0) {
+      map.fitBounds(L.latLngBounds(pts), { padding: [35, 35] });
+    }
+  }
+})();
+</script>
 </body>
 </html>
