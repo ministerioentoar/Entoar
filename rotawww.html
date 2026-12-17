@@ -1,0 +1,3661 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Maposcope — Roteirizador Logístico</title>
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome 5 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+
+  <!-- Bootstrap 4.6 & AdminLTE 3.2 CSS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css" />
+
+  <!-- Leaflet 1.9.4 CSS (primário + fallback automático) -->
+  <link
+    id="leaflet-css"
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+    onerror="(function(){var l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l);})()"
+  />
+
+  <!-- Leaflet 1.9.4 JS (primário + fallback automático) -->
+  <script
+    id="leaflet-js"
+    src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"
+    onerror="(function(){var s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onerror=function(){window.__leafletUnavailable=true;};document.head.appendChild(s);})()"
+  ></script>
+
+  <!-- Tesseract.js OCR & JsBarcode (Code 128) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
+  <style>
+    /* =========================================================================
+       1. TEMA DARK ADMINLTE 3.2 & LAYOUT DIVIDIDO RESPONSIVO MOBILE-FIRST
+       ========================================================================= */
+    :root {
+      --lte-body-bg: #1a1f24;
+      --lte-navbar-bg: #23282e;
+      --lte-card-bg: #2a3038;
+      --lte-card-hover: #323943;
+      --lte-border: #3a424d;
+      --lte-text-main: #f1f5f9;
+      --lte-text-muted: #94a3b8;
+      --pin-blue: #2563eb;
+      --pin-blue-light: #3b82f6;
+      --pin-orange: #f97316;
+      --pin-orange-dark: #ea580c;
+      --pin-green: #10b981;
+      --route-full-purple: #a855f7;
+      --trail-gray: #9ca3af;
+      --gmaps-blue: #1a73e8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--lte-body-bg) !important;
+      color: var(--lte-text-main) !important;
+    }
+
+    #app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Barra Superior Compacta */
+    #top-navbar {
+      min-height: 52px;
+      background-color: var(--lte-navbar-bg);
+      border-bottom: 1px solid var(--lte-border);
+      flex-shrink: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    #top-navbar::-webkit-scrollbar {
+      height: 3px;
+    }
+
+    /* Área Dividida: Mobile (48% mapa / 52% lista) | Desktop (62% mapa / 38% lista) */
+    #workspace-split {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    #map-pane {
+      position: relative;
+      width: 100%;
+      height: 48%;
+      min-height: 225px;
+      flex-shrink: 0;
+      background-color: #161b20;
+    }
+
+    #list-section {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 52%;
+      min-height: 230px;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      background-color: var(--lte-body-bg);
+      border-top: 1px solid var(--lte-border);
+    }
+
+    @media (min-width: 768px) {
+      #workspace-split {
+        flex-direction: row;
+      }
+      #map-pane {
+        width: 62%;
+        height: 100%;
+      }
+      #list-section {
+        width: 38%;
+        height: 100%;
+        border-top: none;
+        border-left: 1px solid var(--lte-border);
+      }
+    }
+
+    /* =========================================================================
+       2. MAPA LEAFLET, FALLBACK CANVAS, LEGENDA DAS 3 LINHAS & CONTROLES
+       ========================================================================= */
+    #map-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #161b20;
+    }
+
+    #map {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background-color: #161b20;
+      touch-action: none;
+    }
+
+    #canvas-street-map {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      z-index: 2;
+      cursor: grab;
+    }
+
+    #canvas-street-map:active {
+      cursor: grabbing;
+    }
+
+    .leaflet-container {
+      width: 100% !important;
+      height: 100% !important;
+      font-family: 'Inter', system-ui, sans-serif !important;
+      background-color: #161b20 !important;
+    }
+
+    .custom-gps-marker,
+    .custom-stop-marker {
+      background: transparent !important;
+      border: none !important;
+    }
+
+    /* Bolinha azul pulsante estilo Google Maps (#1a73e8) + cone de direção */
+    .gmaps-gps-wrapper {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .gmaps-gps-heading {
+      position: absolute;
+      width: 0;
+      height: 0;
+      top: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 12px solid transparent;
+      border-right: 12px solid transparent;
+      border-bottom: 24px solid rgba(26, 115, 232, 0.42);
+      transform-origin: 50% 27px;
+      transition: transform 0.2s linear;
+    }
+
+    .gmaps-gps-pulse {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background-color: rgba(26, 115, 232, 0.36);
+      animation: gmapsPulseWave 1.85s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    .gmaps-gps-dot {
+      position: relative;
+      z-index: 3;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background-color: var(--gmaps-blue);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    }
+
+    @keyframes gmapsPulseWave {
+      0% {
+        transform: scale(0.7);
+        opacity: 0.9;
+      }
+      100% {
+        transform: scale(2.55);
+        opacity: 0;
+      }
+    }
+
+    /* Marcadores circulares numerados preservando stop.order original */
+    .marker-dot-wrap {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .marker-qty-badge {
+      position: absolute;
+      top: -5px;
+      right: -7px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #facc15;
+      color: #111827;
+      font-size: 0.7rem;
+      font-weight: 800;
+      line-height: 16px;
+      text-align: center;
+      border: 1.5px solid #0f172a;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .stop-pin {
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffffff;
+      background: linear-gradient(145deg, var(--pin-blue-light), var(--pin-blue));
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+      transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .stop-pin.is-completed {
+      background: var(--pin-green);
+      opacity: 0.92;
+    }
+
+    .stop-pin.is-selected {
+      width: 36px;
+      height: 36px;
+      font-size: 13px;
+      background: linear-gradient(145deg, var(--pin-orange), var(--pin-orange-dark));
+      border: 3px solid #ffffff;
+      animation: selectedOrangePulse 1.55s ease-in-out infinite;
+    }
+
+    @keyframes selectedOrangePulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.65), 0 6px 16px rgba(0, 0, 0, 0.6);
+        transform: scale(1.04);
+      }
+      50% {
+        box-shadow: 0 0 0 9px rgba(249, 115, 22, 0), 0 8px 18px rgba(0, 0, 0, 0.65);
+        transform: scale(1.1);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(249, 115, 22, 0), 0 6px 16px rgba(0, 0, 0, 0.6);
+        transform: scale(1.04);
+      }
+    }
+
+    /* Legenda flutuante das 3 camadas de linha + status OSRM */
+    .route-legend-pill {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 500;
+      background-color: rgba(26, 31, 36, 0.93);
+      border: 1px solid var(--lte-border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .legend-swatch {
+      width: 18px;
+      height: 4px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .legend-swatch.is-trail {
+      background-color: var(--trail-gray);
+      border: 1px solid #475569;
+    }
+
+    .legend-swatch.is-full-route {
+      background-color: var(--route-full-purple);
+      border: 1px solid #3b0764;
+    }
+
+    .legend-swatch.is-active-route {
+      background-color: var(--pin-orange);
+      border: 1px solid #ffffff;
+      height: 5px;
+    }
+
+    .legend-calculating-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #c084fc;
+      padding-top: 2px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Controles flutuantes no canto inferior direito do mapa */
+    .map-floating-stack {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .map-float-pill-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 9999px;
+      background-color: rgba(35, 40, 46, 0.94);
+      color: #e2e8f0;
+      border: 1px solid var(--lte-border);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 700;
+      transition: all 0.16s ease;
+    }
+
+    .map-float-pill-btn:hover {
+      border-color: var(--pin-orange);
+      color: #ffffff;
+    }
+
+    .map-float-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 9999px;
+      background-color: rgba(35, 40, 46, 0.95);
+      color: #60a5fa;
+      border: 1px solid var(--lte-border);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 15px;
+      transition: all 0.16s ease;
+    }
+
+    #btn-gps-follow.is-following {
+      box-shadow: 0 0 0 2px #1a73e8, 0 6px 18px rgba(0, 0, 0, 0.55);
+      color: #93c5fd;
+    }
+
+    #btn-wake-lock.is-awake {
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+
+    /* =========================================================================
+       3. CONTADORES & INSERÇÃO RÁPIDA COM AUTOCOMPLETE
+       ========================================================================= */
+    .summary-strip {
+      padding: 8px 12px;
+      background-color: var(--lte-navbar-bg);
+      border-bottom: 1px solid var(--lte-border);
+      flex-shrink: 0;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .summary-chip {
+      padding: 6px 10px;
+      border-radius: 10px;
+      background-color: var(--lte-card-bg);
+      border: 1px solid var(--lte-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .summary-chip-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .summary-chip-val {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .quick-add-strip {
+      padding: 8px 12px;
+      background-color: #1f242a;
+      border-bottom: 1px solid var(--lte-border);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 25;
+    }
+
+    .dark-input {
+      background-color: var(--lte-card-bg) !important;
+      color: #ffffff !important;
+      border: 1px solid var(--lte-border) !important;
+      border-radius: 10px !important;
+      font-size: 13px !important;
+    }
+
+    .dark-input::placeholder {
+      color: #94a3b8 !important;
+    }
+
+    .dark-input:focus {
+      outline: none !important;
+      border-color: var(--pin-orange) !important;
+      box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.25) !important;
+    }
+
+    #autocomplete-dropdown {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      margin-top: 4px;
+      background-color: var(--lte-card-bg);
+      border: 1px solid var(--lte-border);
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      max-height: 190px;
+      overflow-y: auto;
+      z-index: 60;
+    }
+
+    .ac-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--lte-border);
+      color: #e2e8f0;
+      padding: 8px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ac-option:last-child {
+      border-bottom: none;
+    }
+
+    .ac-option:hover {
+      background-color: var(--lte-card-hover);
+    }
+
+    /* =========================================================================
+       4. LISTA DE PARADAS (1º ENDEREÇO -> 2º CEP -> 3º CLIENTE + .qty-pill > 1)
+       ========================================================================= */
+    #stops-list {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 10px 12px 54px;
+      scroll-behavior: smooth;
+    }
+
+    .stop-card-wrap {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      background-color: #059669;
+      margin-bottom: 8px;
+    }
+
+    .stop-swipe-bg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding-left: 16px;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12px;
+      pointer-events: none;
+    }
+
+    .stop-card {
+      position: relative;
+      z-index: 2;
+      background-color: var(--lte-card-bg);
+      border: 1px solid var(--lte-border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.2s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, opacity 0.35s ease;
+      touch-action: pan-y;
+    }
+
+    .stop-card.swiping {
+      transition: none;
+    }
+
+    .stop-card.is-selected {
+      padding: 12px;
+      background-color: #36281e;
+      border-color: var(--pin-orange);
+      box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.55), 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .stop-card.is-selected .stop-order-badge {
+      width: 34px;
+      height: 34px;
+      font-size: 14px;
+    }
+
+    /* 1º: ENDEREÇO */
+    .stop-address-text {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stop-card.is-selected .stop-address-text {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: unset;
+    }
+
+    /* 2º: CEP */
+    .stop-cep-text {
+      display: block;
+      margin-top: 2px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #38bdf8;
+      letter-spacing: 0.01em;
+    }
+
+    .stop-card.is-selected .stop-cep-text {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #fdba74;
+    }
+
+    /* 3º: CLIENTE */
+    .stop-client-text {
+      display: block;
+      margin-top: 2px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stop-card.is-selected .stop-client-text {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #fed7aa;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: unset;
+    }
+
+    /* Selo amarelo de quantidade ao lado (apenas quando quantidade > 1) */
+    .qty-pill {
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      background-color: rgba(250, 204, 21, 0.22);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .stop-card.is-selected .qty-pill {
+      background-color: #facc15;
+      color: #111827;
+      border-color: #ffffff;
+    }
+
+    /* Código de barras Code 128 discreto dentro do card */
+    .stop-barcode-box {
+      margin-top: 5px;
+      background-color: #ffffff;
+      border-radius: 5px;
+      padding: 2px 6px;
+      display: inline-block;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    .stop-barcode-box svg {
+      height: 20px;
+      max-width: 165px;
+      display: block;
+    }
+
+    .stop-card.is-completed {
+      background-color: #20252b;
+      border-color: #2d343d;
+      opacity: 0.72;
+    }
+
+    .stop-card.is-completed .stop-address-text {
+      text-decoration: line-through;
+    }
+
+    .stop-card.drag-over {
+      border-top: 3px solid var(--pin-orange);
+    }
+
+    .stop-card.entregando {
+      animation: tremerEntrega 0.3s ease;
+    }
+
+    @keyframes tremerEntrega {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-5px); }
+      100% { transform: translateX(0); }
+    }
+
+    .stop-card.flash {
+      animation: flashEntrega 0.55s ease;
+    }
+
+    @keyframes flashEntrega {
+      0% { background-color: #16a34a; border-color: #4ade80; }
+      50% { background-color: #059669; border-color: #a7f3d0; }
+      100% { background-color: #20252b; border-color: #10b981; }
+    }
+
+    .stop-card.sumindo {
+      opacity: 0.35;
+      transform: translateX(48px);
+    }
+
+    .stop-order-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffffff;
+      background-color: var(--pin-blue);
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      flex-shrink: 0;
+    }
+
+    .stop-order-badge.is-selected {
+      background-color: var(--pin-orange);
+    }
+
+    .stop-order-badge.is-completed {
+      background-color: var(--pin-green);
+    }
+
+    .check-stop-btn,
+    .restore-stop-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .check-stop-btn {
+      background-color: #1a1f24;
+      border: 1px solid var(--lte-border);
+      color: #cbd5e1;
+    }
+
+    .check-stop-btn:hover {
+      background-color: #059669;
+      border-color: #10b981;
+      color: #ffffff;
+    }
+
+    .restore-stop-btn {
+      background-color: rgba(217, 119, 6, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fbbf24;
+    }
+
+    .restore-stop-btn:hover {
+      background-color: #d97706;
+      border-color: #fbbf24;
+      color: #ffffff;
+    }
+
+    .drag-handle {
+      width: 26px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      cursor: grab;
+      flex-shrink: 0;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .drag-handle:hover {
+      color: #ffffff;
+    }
+
+    /* =========================================================================
+       5. MODAIS DARK THEME (CSV, OCR & LIMPAR DADOS)
+       ========================================================================= */
+    .dark-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1050;
+      background-color: rgba(0, 0, 0, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .dark-modal-card {
+      width: 100%;
+      max-width: 640px;
+      max-height: 90vh;
+      background-color: var(--lte-navbar-bg);
+      border: 1px solid var(--lte-border);
+      border-radius: 14px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .dark-modal-header {
+      padding: 12px 16px;
+      background-color: var(--lte-card-bg);
+      border-bottom: 1px solid var(--lte-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .dark-modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      flex: 1 1 auto;
+    }
+
+    .dark-modal-footer {
+      padding: 10px 16px;
+      background-color: var(--lte-card-bg);
+      border-top: 1px solid var(--lte-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ocr-preview-box {
+      width: 100%;
+      max-height: 190px;
+      border-radius: 10px;
+      border: 1px dashed var(--lte-border);
+      background-color: #161b20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .ocr-preview-box img {
+      max-width: 100%;
+      max-height: 186px;
+      object-fit: contain;
+    }
+
+    #toast-banner {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1200;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+      background-color: rgba(35, 40, 46, 0.96);
+      border: 1px solid var(--lte-border);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .d-none-important {
+      display: none !important;
+    }
+
+    #stops-list::-webkit-scrollbar,
+    textarea::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    #stops-list::-webkit-scrollbar-track,
+    textarea::-webkit-scrollbar-track {
+      background: #1a1f24;
+    }
+    #stops-list::-webkit-scrollbar-thumb,
+    textarea::-webkit-scrollbar-thumb {
+      background: #3a424d;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+
+    <!-- CABEÇALHO SUPERIOR COMPACTO ADMINLTE 3.2 DARK -->
+    <header id="top-navbar">
+      <div class="d-flex align-items-center" style="gap: 8px; min-width: 0; flex-shrink: 0;">
+        <div class="d-flex align-items-center justify-content-center rounded text-white shadow-sm" style="width: 30px; height: 30px; flex-shrink: 0; background-color: #1a73e8;">
+          <i class="fas fa-route" style="font-size: 14px;"></i>
+        </div>
+        <span class="font-weight-bold text-white" style="font-size: 15px; letter-spacing: -0.01em;">Maposcope</span>
+
+        <span id="gps-status-pill" class="badge badge-dark border border-secondary d-inline-flex align-items-center px-2 py-1" style="background-color: #2a3038; gap: 6px; font-size: 11px;">
+          <span id="gps-status-dot" class="rounded-circle bg-primary d-inline-block" style="width: 8px; height: 8px;"></span>
+          <span id="gps-status-label" class="d-none d-sm-inline text-light">Demo GPS</span>
+        </span>
+      </div>
+
+      <div class="d-flex align-items-center" style="gap: 6px; flex-shrink: 0;">
+        <button id="btn-open-csv" type="button" class="btn btn-sm btn-dark border-secondary font-weight-semibold" style="background-color: #2a3038; border-radius: 8px;" title="Importar CSV (7 colunas a partir da linha 0)">
+          <i class="fas fa-file-import text-info mr-1"></i>Importar CSV
+        </button>
+
+        <button id="btn-header-export-csv" type="button" class="btn btn-sm btn-dark border-secondary font-weight-semibold" style="background-color: #2a3038; border-radius: 8px;" title="Exportar rota para arquivo CSV de 7 colunas">
+          <i class="fas fa-file-export text-success mr-1"></i>Exportar CSV
+        </button>
+
+        <button id="btn-optimize-route" type="button" class="btn btn-sm btn-primary font-weight-semibold shadow-sm" style="border-radius: 8px; background-color: #2563eb; border-color: #2563eb;" title="Otimizar sequência das paradas pendentes pelas ruas">
+          <i class="fas fa-magic mr-1"></i>Otimizar Rota
+        </button>
+
+        <button id="btn-open-ocr" type="button" class="btn btn-sm btn-dark border-secondary font-weight-semibold" style="background-color: #2a3038; border-radius: 8px;" title="Ler etiqueta ou endereço por câmera/imagem (OCR)">
+          <i class="fas fa-camera text-warning mr-1"></i>OCR
+        </button>
+
+        <button id="btn-clear-all-data" type="button" class="btn btn-sm btn-danger font-weight-semibold" style="border-radius: 8px;" title="Apagar paradas e rastro salvos no localStorage">
+          <i class="fas fa-trash-alt mr-1"></i>Limpar dados
+        </button>
+      </div>
+    </header>
+
+    <!-- ÁREA DIVIDIDA: MAPA + LISTA DE PARADAS -->
+    <div id="workspace-split">
+
+      <!-- PAINEL DO MAPA -->
+      <section id="map-pane" aria-label="Mapa da rota">
+        <div id="map-container">
+          <div id="map"></div>
+          <canvas id="canvas-street-map"></canvas>
+
+          <!-- LEGENDA FLUTUANTE DAS 3 CAMADAS DE LINHA -->
+          <div class="route-legend-pill" aria-label="Legenda das linhas de rota">
+            <div class="legend-row">
+              <span class="legend-swatch is-trail"></span>
+              <span>Cinza: Rastro percorrido</span>
+            </div>
+            <div class="legend-row">
+              <span class="legend-swatch is-full-route"></span>
+              <span>Roxo: Rota geral pelas ruas</span>
+            </div>
+            <div class="legend-row">
+              <span class="legend-swatch is-active-route"></span>
+              <span>Laranja: Destino selecionado</span>
+            </div>
+            <div id="osrm-calculating-indicator" class="legend-calculating-row d-none-important">
+              <i class="fas fa-circle-notch fa-spin"></i>
+              <span>Calculando ruas e esquinas...</span>
+            </div>
+          </div>
+
+          <!-- CONTROLES FLUTUANTES DO MAPA -->
+          <div class="map-floating-stack">
+            <button
+              id="btn-clear-trail"
+              type="button"
+              class="map-float-pill-btn"
+              title="Limpar rastro cinza salvo no localStorage"
+              aria-label="Limpar rastro cinza salvo no localStorage"
+            >
+              <i class="fas fa-eraser text-warning"></i>
+              <span>Limpar rastro</span>
+            </button>
+
+            <button
+              id="btn-wake-lock"
+              type="button"
+              class="map-float-btn"
+              title="Manter tela ligada (Screen WakeLock)"
+              aria-label="Manter tela ligada (Screen WakeLock)"
+            >
+              <i class="fas fa-lightbulb"></i>
+            </button>
+
+            <button
+              id="btn-gps-follow"
+              type="button"
+              class="map-float-btn is-following"
+              title="Auto-zoom dinâmico / Centralizar posição GPS"
+              aria-label="Auto-zoom dinâmico / Centralizar posição GPS"
+            >
+              <i class="fas fa-crosshairs"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAINEL DA LISTA DE PARADAS -->
+      <section id="list-section" aria-label="Lista de entregas">
+
+        <!-- CONTADORES -->
+        <div class="summary-strip">
+          <div class="summary-grid">
+            <div class="summary-chip">
+              <span class="summary-chip-label text-info">Total</span>
+              <span id="count-total" class="summary-chip-val text-info">0</span>
+            </div>
+            <div class="summary-chip">
+              <span class="summary-chip-label text-warning">Pendentes</span>
+              <span id="count-pending" class="summary-chip-val text-warning">0</span>
+            </div>
+            <div class="summary-chip">
+              <span class="summary-chip-label text-success">Concluídas</span>
+              <span id="count-completed" class="summary-chip-val text-success">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- INSERÇÃO RÁPIDA COM AUTOCOMPLETE -->
+        <div class="quick-add-strip">
+          <form id="quick-add-form" class="d-flex align-items-center" style="gap: 8px;" autocomplete="off">
+            <div class="position-relative flex-grow-1" style="min-width: 0;">
+              <input
+                id="quick-address-input"
+                type="text"
+                class="form-control dark-input"
+                placeholder="Adicionar endereço ou CEP (Cambé / Londrina / PR)..."
+              />
+              <div id="autocomplete-dropdown" class="d-none-important"></div>
+            </div>
+            <button
+              id="btn-quick-add"
+              type="submit"
+              class="btn btn-sm btn-primary font-weight-bold px-3"
+              style="height: 36px; border-radius: 10px; flex-shrink: 0; background-color: #2563eb; border-color: #2563eb;"
+            >
+              <i class="fas fa-plus mr-1"></i>Add
+            </button>
+          </form>
+        </div>
+
+        <!-- LISTA ROLÁVEL DE PARADAS -->
+        <div id="stops-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: IMPORTAR / EXPORTAR CSV (7 COLUNAS DESDE A LINHA 0)
+       ========================================================================= -->
+  <div id="csv-modal" class="dark-backdrop d-none-important" role="dialog" aria-modal="true" aria-labelledby="csv-modal-title">
+    <div class="dark-modal-card">
+      <div class="dark-modal-header">
+        <h5 id="csv-modal-title" class="m-0 font-weight-bold text-white" style="font-size: 15px;">
+          <i class="fas fa-file-csv text-info mr-2"></i>Importar / Exportar CSV (7 Colunas)
+        </h5>
+        <button id="btn-close-csv" type="button" class="btn btn-sm text-light p-1" aria-label="Fechar">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="dark-modal-body">
+        <div class="form-group">
+          <label class="small font-weight-bold text-light">Selecionar arquivo .CSV (UTF-8 ou Windows-1252)</label>
+          <input id="csv-file-input" type="file" accept=".csv,.txt,text/csv" class="form-control dark-input p-1" />
+        </div>
+
+        <div class="form-group mb-2">
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <label for="csv-textarea" class="small font-weight-bold text-light m-0">
+              Linha 0 = dados: cliente;endereço;cep;ordem;quantidade;latitude;longitude
+            </label>
+            <button id="btn-fill-sample-csv" type="button" class="btn btn-xs btn-outline-info" style="font-size: 11px;">
+              Exemplo 7 colunas
+            </button>
+          </div>
+          <textarea
+            id="csv-textarea"
+            rows="6"
+            class="form-control dark-input"
+            style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;"
+            placeholder="Mercado Central Cambé;Av. Inglaterra, 450 - Centro, Cambé - PR;86181-000;1;2;-23.2758;-51.2784&#10;Farmácia Espanha;Rua Espanha, 210 - Centro, Cambé - PR;86181-040;2;1;-23.2741;-51.2802"
+          ></textarea>
+        </div>
+
+        <div class="custom-control custom-checkbox mt-2">
+          <input id="csv-deduplicate-checkbox" type="checkbox" class="custom-control-input" />
+          <label for="csv-deduplicate-checkbox" class="custom-control-label small text-light">
+            Agrupar endereços duplicados somando a quantidade
+          </label>
+        </div>
+      </div>
+
+      <div class="dark-modal-footer">
+        <div class="d-flex align-items-center" style="gap: 6px;">
+          <button id="btn-export-csv" type="button" class="btn btn-sm btn-success font-weight-semibold">
+            <i class="fas fa-download mr-1"></i>Exportar CSV
+          </button>
+          <button id="btn-export-json" type="button" class="btn btn-sm btn-outline-light font-weight-semibold">
+            <i class="fas fa-code mr-1"></i>JSON
+          </button>
+        </div>
+
+        <div class="d-flex align-items-center" style="gap: 6px;">
+          <button id="btn-cancel-csv" type="button" class="btn btn-sm btn-secondary">Cancelar</button>
+          <button id="btn-confirm-csv" type="button" class="btn btn-sm btn-primary font-weight-bold" style="background-color: #2563eb; border-color: #2563eb;">
+            <i class="fas fa-check mr-1"></i>Importar CSV
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: OCR DE ETIQUETAS / ENDEREÇOS (TESSERACT.JS)
+       ========================================================================= -->
+  <div id="ocr-modal" class="dark-backdrop d-none-important" role="dialog" aria-modal="true" aria-labelledby="ocr-modal-title">
+    <div class="dark-modal-card">
+      <div class="dark-modal-header">
+        <h5 id="ocr-modal-title" class="m-0 font-weight-bold text-white" style="font-size: 15px;">
+          <i class="fas fa-camera text-warning mr-2"></i>Ler Etiqueta / Endereço (OCR)
+        </h5>
+        <button id="btn-close-ocr" type="button" class="btn btn-sm text-light p-1" aria-label="Fechar">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="dark-modal-body">
+        <div class="form-group">
+          <label class="small font-weight-bold text-light">Capturar foto pela câmera ou selecionar imagem</label>
+          <input id="ocr-file-input" type="file" accept="image/*" capture="environment" class="form-control dark-input p-1" />
+        </div>
+
+        <div id="ocr-preview-box" class="ocr-preview-box d-none-important">
+          <img id="ocr-preview-img" alt="Pré-visualização da etiqueta" />
+        </div>
+
+        <div id="ocr-status-text" class="small text-info mb-2">
+          Selecione uma foto de etiqueta ou nota para extrair automaticamente o endereço, CEP e cliente.
+        </div>
+
+        <div class="form-group mb-2">
+          <label for="ocr-address-input" class="small font-weight-bold text-light mb-1">Endereço extraído</label>
+          <input id="ocr-address-input" type="text" class="form-control dark-input" placeholder="Ex: Av. Inglaterra, 450 - Cambé, PR" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-5 mb-2">
+            <label for="ocr-cep-input" class="small font-weight-bold text-light mb-1">CEP</label>
+            <input id="ocr-cep-input" type="text" class="form-control dark-input" placeholder="86181-000" />
+          </div>
+          <div class="form-group col-4 mb-2">
+            <label for="ocr-client-input" class="small font-weight-bold text-light mb-1">Cliente</label>
+            <input id="ocr-client-input" type="text" class="form-control dark-input" placeholder="Cliente OCR" />
+          </div>
+          <div class="form-group col-3 mb-2">
+            <label for="ocr-qty-input" class="small font-weight-bold text-light mb-1">Qtd</label>
+            <input id="ocr-qty-input" type="number" min="1" value="1" class="form-control dark-input" />
+          </div>
+        </div>
+
+        <div class="form-group mb-0">
+          <label for="ocr-raw-text" class="small text-muted mb-1">Texto bruto lido pelo OCR</label>
+          <textarea id="ocr-raw-text" rows="3" class="form-control dark-input" style="font-size: 11.5px;" placeholder="O texto reconhecido aparecerá aqui..."></textarea>
+        </div>
+      </div>
+
+      <div class="dark-modal-footer" style="justify-content: flex-end;">
+        <button id="btn-cancel-ocr" type="button" class="btn btn-sm btn-secondary">Cancelar</button>
+        <button id="btn-confirm-ocr" type="button" class="btn btn-sm btn-primary font-weight-bold" style="background-color: #2563eb; border-color: #2563eb;">
+          <i class="fas fa-plus mr-1"></i>Adicionar à Rota
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: CONFIRMAR LIMPAR DADOS (SEM window.confirm)
+       ========================================================================= -->
+  <div id="clear-data-modal" class="dark-backdrop d-none-important" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
+    <div class="dark-modal-card" style="max-width: 420px;">
+      <div class="dark-modal-header">
+        <h5 id="clear-modal-title" class="m-0 font-weight-bold text-white" style="font-size: 15px;">
+          <i class="fas fa-exclamation-triangle text-danger mr-2"></i>Limpar todos os dados?
+        </h5>
+        <button id="btn-close-clear-modal" type="button" class="btn btn-sm text-light p-1" aria-label="Fechar">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="dark-modal-body">
+        <p class="small text-light mb-0">
+          Isso apagará todas as entregas desta rota (<strong id="clear-rota-label">padrao</strong>) e todo o rastro cinza gravado no <code>localStorage</code>. Essa ação não pode ser desfeita.
+        </p>
+      </div>
+      <div class="dark-modal-footer" style="justify-content: flex-end;">
+        <button id="btn-cancel-clear-modal" type="button" class="btn btn-sm btn-secondary">Cancelar</button>
+        <button id="btn-confirm-clear-modal" type="button" class="btn btn-sm btn-danger font-weight-bold">
+          <i class="fas fa-trash-alt mr-1"></i>Apagar tudo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast-banner" class="d-none-important" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =========================================================================
+       1. ESTADO INICIAL & PERSISTÊNCIA OFFLINE NO localStorage POR rotaId
+       ========================================================================= */
+    const urlParams = new URLSearchParams(window.location.search);
+    const rotaId = urlParams.get("rota") || "padrao";
+    const STORAGE_KEY_STOPS = `maposcope_stops_${rotaId}`;
+    const STORAGE_KEY_SELECTED = `maposcope_selected_stop_id_${rotaId}`;
+    const STORAGE_KEY_TRAIL = `rastro_${rotaId}`;
+    const STORAGE_KEY_OSRM_CACHE = `maposcope_osrm_street_cache_v1`;
+
+    const DEFAULT_CAMBE_STOPS = [
+      {
+        id: "PARADA-101",
+        client: "Mercado Central Cambé",
+        address: "Av. Inglaterra, 450 - Centro, Cambé - PR",
+        cep: "86181-000",
+        order: 1,
+        qty: 2,
+        completed: false,
+        lat: -23.2758,
+        lng: -51.2784
+      },
+      {
+        id: "PARADA-102",
+        client: "Farmácia Espanha",
+        address: "Rua Espanha, 210 - Centro, Cambé - PR",
+        cep: "86181-040",
+        order: 2,
+        qty: 1,
+        completed: false,
+        lat: -23.2741,
+        lng: -51.2802
+      },
+      {
+        id: "PARADA-103",
+        client: "Padaria Santo Amaro",
+        address: "Rua Bélgica, 88 - Jardim Santo Amaro, Cambé - PR",
+        cep: "86182-120",
+        order: 3,
+        qty: 3,
+        completed: false,
+        lat: -23.2775,
+        lng: -51.2815
+      },
+      {
+        id: "PARADA-104",
+        client: "Empório Londrina",
+        address: "Av. Roberto Conceição, 600 - Centro, Cambé - PR",
+        cep: "86181-160",
+        order: 4,
+        qty: 1,
+        completed: false,
+        lat: -23.2764,
+        lng: -51.2752
+      }
+    ];
+
+    const DEFAULT_INITIAL_TRAIL = [
+      [-23.2805, -51.2848],
+      [-23.2798, -51.2841],
+      [-23.2792, -51.2835]
+    ];
+
+    const LOCAL_ADDRESS_SUGGESTIONS = [
+      { label: "Av. Inglaterra, 450 - Centro, Cambé - PR", cep: "86181-000", lat: -23.2758, lng: -51.2784 },
+      { label: "Rua Espanha, 210 - Centro, Cambé - PR", cep: "86181-040", lat: -23.2741, lng: -51.2802 },
+      { label: "Rua Bélgica, 88 - Jardim Santo Amaro, Cambé - PR", cep: "86182-120", lat: -23.2775, lng: -51.2815 },
+      { label: "Av. Roberto Conceição, 600 - Centro, Cambé - PR", cep: "86181-160", lat: -23.2764, lng: -51.2752 },
+      { label: "Rua Curitiba, 320 - Centro, Cambé - PR", cep: "86181-060", lat: -23.2751, lng: -51.2769 },
+      { label: "Av. Higienópolis, 1100 - Centro, Londrina - PR", cep: "86020-080", lat: -23.3145, lng: -51.1672 },
+      { label: "Av. Bandeirantes, 950 - Vila Nova, Londrina - PR", cep: "86015-010", lat: -23.3192, lng: -51.1748 }
+    ];
+
+    function cloneDefaultStops() {
+      return DEFAULT_CAMBE_STOPS.map(s => ({ ...s }));
+    }
+
+    // Move paradas concluídas para o final da fila preservando o stop.order original
+    function ordenarEntregasComConcluidosNoFinal(list) {
+      const pending = list.filter(s => !s.completed);
+      const completed = list.filter(s => s.completed);
+      return [...pending, ...completed];
+    }
+
+    const isFirstEverVisit = localStorage.getItem(STORAGE_KEY_STOPS) === null;
+
+    function loadStopsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_STOPS);
+        if (raw === null) {
+          const initial = cloneDefaultStops();
+          localStorage.setItem(STORAGE_KEY_STOPS, JSON.stringify(initial));
+          return initial;
+        }
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return ordenarEntregasComConcluidosNoFinal(
+          parsed.map((item, idx) => {
+            const rawOrder = parseInt(item.order, 10);
+            const preservedOrder = Number.isFinite(rawOrder) ? rawOrder : (idx + 1);
+            return {
+              id: String(item.id || `PARADA-${Date.now()}-${idx}`),
+              client: String(item.client || "Cliente não informado"),
+              address: String(item.address || ""),
+              cep: String(item.cep || ""),
+              order: preservedOrder,
+              qty: Math.max(1, parseInt(item.qty, 10) || 1),
+              completed: Boolean(item.completed),
+              lat: Number.isFinite(Number(item.lat)) ? Number(item.lat) : DEFAULT_CAMBE_STOPS[idx % DEFAULT_CAMBE_STOPS.length].lat,
+              lng: Number.isFinite(Number(item.lng)) ? Number(item.lng) : DEFAULT_CAMBE_STOPS[idx % DEFAULT_CAMBE_STOPS.length].lng
+            };
+          })
+        );
+      } catch (e) {
+        return cloneDefaultStops();
+      }
+    }
+
+    function saveStopsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_STOPS, JSON.stringify(stops));
+      } catch (e) {
+        console.warn("Falha ao salvar paradas no localStorage:", e);
+      }
+    }
+
+    function loadSelectedStopIdFromStorage() {
+      try {
+        return localStorage.getItem(STORAGE_KEY_SELECTED) || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveSelectedStopIdToStorage(id) {
+      try {
+        if (id) localStorage.setItem(STORAGE_KEY_SELECTED, String(id));
+        else localStorage.removeItem(STORAGE_KEY_SELECTED);
+      } catch (e) {}
+    }
+
+    let stops = loadStopsFromStorage();
+    let selectedStopId = loadSelectedStopIdFromStorage();
+    if (!selectedStopId || !stops.some(s => s.id === selectedStopId && !s.completed)) {
+      const firstPending = stops.find(s => !s.completed) || null;
+      selectedStopId = firstPending ? firstPending.id : null;
+      saveSelectedStopIdToStorage(selectedStopId);
+    }
+
+    // Estado GPS, Auto-Zoom Dinâmico & 3 Camadas de Linha
+    let userLocation = null; // [lat, lng]
+    let userHeading = null;
+    let followGps = true;
+    let manualPauseUntil = 0; // Pausa de 8s após arrastar/dar zoom manualmente no mapa
+    let manualPauseTimer = null;
+    let gpsRealRecebido = false;
+    let simulacaoAtiva = true;
+    let simTimer = null;
+    let simStep = 0;
+    let wakeLockSentinel = null;
+
+    // Camada 1: Rastro percorrido (Cinza #9ca3af com borda #475569)
+    let breadcrumbTrail = [];
+    let trailPolyline = null;
+    let trailBorderPolyline = null;
+
+    // Camada 2: Rota geral pelas ruas (Roxo #a855f7)
+    let fullRoutePolyline = null;
+    let fullRouteBorderPolyline = null;
+    let fullRouteCoords = [];
+    let fullRouteReqCounter = 0;
+
+    // Camada 3: Rota ativa até a parada selecionada (Laranja #f97316 com borda #ffffff)
+    let activeRoutePolyline = null;
+    let activeRouteBorderPolyline = null;
+    let activeRouteCoords = [];
+    let activeRouteReqCounter = 0;
+    let lastActiveRouteOrigin = null;
+    let lastActiveRouteTargetId = null;
+    let lastActiveRouteTimestamp = 0;
+
+    // Cache OSRM (memória + localStorage)
+    const osrmMemoryCache = new Map();
+    let osrmCalculatingJobs = 0;
+
+    let leafletMap = null;
+    let userMarker = null;
+    let stopMarkers = new Map();
+    let animFrameMarker = null;
+
+    // Fallback HTML5 Canvas
+    let useCanvasFallback = false;
+    let canvasZoom = 15;
+    let canvasCenter = { lat: -23.2768, lng: -51.2795 };
+    let canvasPinHitboxes = [];
+
+    // Drag & Drop
+    let draggedStopId = null;
+    let isPointerDragging = false;
+    let pointerDragId = null;
+    let pointerDragEl = null;
+
+    function showToast(message, duration = 2600) {
+      const toast = document.getElementById("toast-banner");
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove("d-none-important");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add("d-none-important");
+      }, duration);
+    }
+
+    function escapeHtml(value) {
+      const div = document.createElement("div");
+      div.textContent = value == null ? "" : String(value);
+      return div.innerHTML;
+    }
+
+    function haversineMeters(a, b) {
+      if (!a || !b) return Infinity;
+      const R = 6371000;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(b[0] - a[0]);
+      const dLng = toRad(b[1] - a[1]);
+      const sin1 = Math.sin(dLat / 2);
+      const sin2 = Math.sin(dLng / 2);
+      const h = sin1 * sin1 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * sin2 * sin2;
+      return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+    }
+
+    function isManualZoomPaused() {
+      return Date.now() < manualPauseUntil;
+    }
+
+    function pauseAutoZoomManually(durationMs = 8000) {
+      manualPauseUntil = Date.now() + durationMs;
+      if (manualPauseTimer) clearTimeout(manualPauseTimer);
+      manualPauseTimer = setTimeout(() => {
+        updateFollowButtonUi();
+      }, durationMs + 50);
+      updateFollowButtonUi();
+    }
+
+    function resumeAutoZoom() {
+      manualPauseUntil = 0;
+      if (manualPauseTimer) {
+        clearTimeout(manualPauseTimer);
+        manualPauseTimer = null;
+      }
+      followGps = true;
+      updateFollowButtonUi();
+    }
+
+    function updateFollowButtonUi() {
+      const btn = document.getElementById("btn-gps-follow");
+      if (!btn) return;
+      const active = followGps && !isManualZoomPaused();
+      if (active) btn.classList.add("is-following");
+      else btn.classList.remove("is-following");
+    }
+
+    function setOsrmCalculating(delta) {
+      osrmCalculatingJobs = Math.max(0, osrmCalculatingJobs + delta);
+      const el = document.getElementById("osrm-calculating-indicator");
+      if (!el) return;
+      if (osrmCalculatingJobs > 0) {
+        el.classList.remove("d-none-important");
+      } else {
+        el.classList.add("d-none-important");
+      }
+    }
+
+    /* =========================================================================
+       2. AUTO-ZOOM DINÂMICO (fitActivePairBounds) COM ZOOM PROGRESSIVO ATÉ 19
+       ========================================================================= */
+    function computeProgressiveMaxZoom(distanceMeters) {
+      if (!Number.isFinite(distanceMeters)) return 16;
+      if (distanceMeters <= 35) return 19;
+      if (distanceMeters <= 80) return 18;
+      if (distanceMeters <= 180) return 18;
+      if (distanceMeters <= 400) return 17;
+      if (distanceMeters <= 900) return 16;
+      return 15;
+    }
+
+    function fitActivePairBounds(targetStop = null, force = false) {
+      const stop = targetStop || stops.find(s => s.id === selectedStopId && !s.completed);
+      if (!stop || !Number.isFinite(stop.lat) || !Number.isFinite(stop.lng)) return;
+
+      if (!force && (!followGps || isManualZoomPaused())) return;
+
+      const distMeters = userLocation
+        ? haversineMeters(userLocation, [stop.lat, stop.lng])
+        : 220;
+      const dynamicMaxZoom = computeProgressiveMaxZoom(distMeters);
+
+      if (useCanvasFallback || !leafletMap || typeof window.L === "undefined") {
+        if (userLocation) {
+          canvasCenter = {
+            lat: (userLocation[0] + stop.lat) / 2,
+            lng: (userLocation[1] + stop.lng) / 2
+          };
+          canvasZoom = Math.min(19, Math.max(13, dynamicMaxZoom - 1));
+        } else {
+          canvasCenter = { lat: stop.lat, lng: stop.lng };
+          canvasZoom = Math.min(19, dynamicMaxZoom);
+        }
+        renderCanvasMap();
+        return;
+      }
+
+      if (userLocation && distMeters > 6) {
+        const bounds = L.latLngBounds([userLocation, [stop.lat, stop.lng]]);
+        leafletMap.fitBounds(bounds, {
+          padding: [55, 55],
+          maxZoom: dynamicMaxZoom,
+          animate: true,
+          duration: 0.45
+        });
+      } else {
+        leafletMap.setView([stop.lat, stop.lng], dynamicMaxZoom, {
+          animate: true,
+          duration: 0.45
+        });
+      }
+    }
+
+    /* =========================================================================
+       3. ROTEAMENTO OSRM ENCADEADO (BLOCOS DE 18 PONTOS, CACHE & RETRY)
+       ========================================================================= */
+    function loadOsrmStorageCache() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_OSRM_CACHE);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveOsrmCacheEntry(cacheKey, coords) {
+      osrmMemoryCache.set(cacheKey, coords);
+      try {
+        const store = loadOsrmStorageCache();
+        store[cacheKey] = {
+          ts: Date.now(),
+          coords
+        };
+        const keys = Object.keys(store);
+        if (keys.length > 90) {
+          keys.sort((a, b) => (store[a].ts || 0) - (store[b].ts || 0));
+          for (let i = 0; i < keys.length - 75; i++) {
+            delete store[keys[i]];
+          }
+        }
+        localStorage.setItem(STORAGE_KEY_OSRM_CACHE, JSON.stringify(store));
+      } catch (e) {}
+    }
+
+    function getOsrmCacheEntry(cacheKey) {
+      if (osrmMemoryCache.has(cacheKey)) {
+        return osrmMemoryCache.get(cacheKey);
+      }
+      const store = loadOsrmStorageCache();
+      if (store[cacheKey] && Array.isArray(store[cacheKey].coords) && store[cacheKey].coords.length > 1) {
+        osrmMemoryCache.set(cacheKey, store[cacheKey].coords);
+        return store[cacheKey].coords;
+      }
+      return null;
+    }
+
+    function buildWaypointsCacheKey(waypoints) {
+      return waypoints
+        .map(pt => `${Number(pt[0]).toFixed(5)},${Number(pt[1]).toFixed(5)}`)
+        .join("|");
+    }
+
+    function splitWaypointsIntoOverlappingChunks(waypoints, chunkSize = 18) {
+      if (waypoints.length <= chunkSize) {
+        return [waypoints];
+      }
+      const chunks = [];
+      let start = 0;
+      while (start < waypoints.length - 1) {
+        const end = Math.min(waypoints.length, start + chunkSize);
+        chunks.push(waypoints.slice(start, end));
+        if (end >= waypoints.length) break;
+        start = end - 1;
+      }
+      return chunks;
+    }
+
+    function sleepMs(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function fetchSingleOsrmChunkWithRetry(chunkWaypoints) {
+      const chunkKey = buildWaypointsCacheKey(chunkWaypoints);
+      const cached = getOsrmCacheEntry(chunkKey);
+      if (cached) {
+        return { coords: cached, fromOsrm: true };
+      }
+
+      const coordString = chunkWaypoints
+        .map(pt => `${Number(pt[1]).toFixed(6)},${Number(pt[0]).toFixed(6)}`)
+        .join(";");
+
+      const endpoints = [
+        `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson&steps=true`,
+        `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordString}?overview=full&geometries=geojson&steps=true`
+      ];
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const url = endpoints[attempt % endpoints.length];
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 9000);
+          const res = await fetch(url, {
+            signal: controller.signal,
+            headers: { Accept: "application/json" }
+          });
+          clearTimeout(timer);
+
+          if (res.ok) {
+            const data = await res.json();
+            const geometry = data && data.routes && data.routes[0] && data.routes[0].geometry;
+            if (geometry && Array.isArray(geometry.coordinates) && geometry.coordinates.length > 1) {
+              const streetCoords = geometry.coordinates.map(c => [Number(c[1]), Number(c[0])]);
+              saveOsrmCacheEntry(chunkKey, streetCoords);
+              return { coords: streetCoords, fromOsrm: true };
+            }
+          }
+        } catch (err) {
+          // Backoff curto entre tentativas
+        }
+        await sleepMs(260 * (attempt + 1));
+      }
+
+      return { coords: chunkWaypoints.map(pt => [pt[0], pt[1]]), fromOsrm: false };
+    }
+
+    async function fetchChainedStreetGeometry(waypoints) {
+      if (!Array.isArray(waypoints) || waypoints.length < 2) {
+        return { coords: [], allFromOsrm: true };
+      }
+
+      const fullKey = buildWaypointsCacheKey(waypoints);
+      const fullCached = getOsrmCacheEntry(fullKey);
+      if (fullCached) {
+        return { coords: fullCached, allFromOsrm: true };
+      }
+
+      const chunks = splitWaypointsIntoOverlappingChunks(waypoints, 18);
+      const mergedCoords = [];
+      let allFromOsrm = true;
+
+      for (let i = 0; i < chunks.length; i++) {
+        const res = await fetchSingleOsrmChunkWithRetry(chunks[i]);
+        if (!res.fromOsrm) allFromOsrm = false;
+
+        if (res.coords.length > 0) {
+          if (mergedCoords.length === 0) {
+            mergedCoords.push(...res.coords);
+          } else {
+            const last = mergedCoords[mergedCoords.length - 1];
+            const first = res.coords[0];
+            const isSame = last && first && Math.abs(last[0] - first[0]) < 1e-6 && Math.abs(last[1] - first[1]) < 1e-6;
+            mergedCoords.push(...(isSame ? res.coords.slice(1) : res.coords));
+          }
+        }
+      }
+
+      if (allFromOsrm && mergedCoords.length > 1) {
+        saveOsrmCacheEntry(fullKey, mergedCoords);
+      }
+
+      return { coords: mergedCoords, allFromOsrm };
+    }
+
+    /* =========================================================================
+       4. TRÊS CAMADAS NO MAPA: RASTRO CINZA, ROTA GERAL ROXA, ROTA ATIVA LARANJA
+       ========================================================================= */
+    function loadBreadcrumbTrail() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_TRAIL);
+        if (raw === null) {
+          if (isFirstEverVisit) {
+            breadcrumbTrail = DEFAULT_INITIAL_TRAIL.map(pt => [...pt]);
+            saveBreadcrumbTrail();
+          }
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          breadcrumbTrail = parsed
+            .filter(pt => Array.isArray(pt) && pt.length >= 2 && Number.isFinite(Number(pt[0])) && Number.isFinite(Number(pt[1])))
+            .map(pt => [Number(pt[0]), Number(pt[1])]);
+        }
+      } catch (e) {
+        breadcrumbTrail = [];
+      }
+    }
+
+    function saveBreadcrumbTrail() {
+      try {
+        localStorage.setItem(STORAGE_KEY_TRAIL, JSON.stringify(breadcrumbTrail));
+      } catch (e) {
+        console.warn("Falha ao salvar rastro no localStorage:", e);
+      }
+    }
+
+    function renderBreadcrumbTrail() {
+      if (useCanvasFallback || !leafletMap || typeof window.L === "undefined") {
+        if (useCanvasFallback) renderCanvasMap();
+        return;
+      }
+
+      if (breadcrumbTrail.length < 2) {
+        if (trailBorderPolyline) {
+          leafletMap.removeLayer(trailBorderPolyline);
+          trailBorderPolyline = null;
+        }
+        if (trailPolyline) {
+          leafletMap.removeLayer(trailPolyline);
+          trailPolyline = null;
+        }
+        return;
+      }
+
+      if (!trailBorderPolyline) {
+        trailBorderPolyline = L.polyline(breadcrumbTrail, {
+          color: "#475569",
+          weight: 8,
+          opacity: 0.52,
+          lineCap: "round",
+          lineJoin: "round",
+          interactive: false
+        }).addTo(leafletMap);
+      } else {
+        trailBorderPolyline.setLatLngs(breadcrumbTrail);
+      }
+
+      if (!trailPolyline) {
+        trailPolyline = L.polyline(breadcrumbTrail, {
+          color: "#9ca3af",
+          weight: 5,
+          opacity: 0.88,
+          lineCap: "round",
+          lineJoin: "round",
+          interactive: false
+        }).addTo(leafletMap);
+      } else {
+        trailPolyline.setLatLngs(breadcrumbTrail);
+      }
+
+      enforcePolylineZOrder();
+    }
+
+    function atualizarRastro(novaPos) {
+      if (!novaPos || novaPos.length < 2) return;
+      const last = breadcrumbTrail[breadcrumbTrail.length - 1];
+      if (!last || haversineMeters(last, novaPos) >= 2) {
+        breadcrumbTrail.push([
+          Number(novaPos[0].toFixed(6)),
+          Number(novaPos[1].toFixed(6))
+        ]);
+        if (breadcrumbTrail.length > 5000) {
+          breadcrumbTrail.shift();
+        }
+        saveBreadcrumbTrail();
+      }
+      renderBreadcrumbTrail();
+    }
+
+    function clearBreadcrumbTrail() {
+      breadcrumbTrail = [];
+      if (trailBorderPolyline && leafletMap) {
+        leafletMap.removeLayer(trailBorderPolyline);
+        trailBorderPolyline = null;
+      }
+      if (trailPolyline && leafletMap) {
+        leafletMap.removeLayer(trailPolyline);
+        trailPolyline = null;
+      }
+      if (userLocation) {
+        breadcrumbTrail.push([
+          Number(userLocation[0].toFixed(6)),
+          Number(userLocation[1].toFixed(6))
+        ]);
+      }
+      saveBreadcrumbTrail();
+      if (useCanvasFallback) renderCanvasMap();
+      showToast("Rastro cinza limpo!");
+    }
+
+    function enforcePolylineZOrder() {
+      if (trailBorderPolyline) trailBorderPolyline.bringToBack();
+      if (trailPolyline) trailPolyline.bringToFront();
+      if (fullRouteBorderPolyline) fullRouteBorderPolyline.bringToFront();
+      if (fullRoutePolyline) fullRoutePolyline.bringToFront();
+      if (activeRouteBorderPolyline) activeRouteBorderPolyline.bringToFront();
+      if (activeRoutePolyline) activeRoutePolyline.bringToFront();
+    }
+
+    function clearFullRouteLayers() {
+      if (fullRouteBorderPolyline && leafletMap) {
+        try { leafletMap.removeLayer(fullRouteBorderPolyline); } catch (e) {}
+        fullRouteBorderPolyline = null;
+      }
+      if (fullRoutePolyline && leafletMap) {
+        try { leafletMap.removeLayer(fullRoutePolyline); } catch (e) {}
+        fullRoutePolyline = null;
+      }
+    }
+
+    function drawFullRoutePolyline(coords, isOfflineFallback = false) {
+      if (!leafletMap || typeof window.L === "undefined") return;
+      clearFullRouteLayers();
+
+      fullRouteBorderPolyline = L.polyline(coords, {
+        color: "#3b0764",
+        weight: 8,
+        opacity: 0.72,
+        lineCap: "round",
+        lineJoin: "round",
+        dashArray: isOfflineFallback ? "6, 8" : null,
+        interactive: false
+      }).addTo(leafletMap);
+
+      fullRoutePolyline = L.polyline(coords, {
+        color: "#a855f7",
+        weight: 5,
+        opacity: 0.94,
+        lineCap: "round",
+        lineJoin: "round",
+        dashArray: isOfflineFallback ? "6, 8" : null,
+        interactive: false
+      }).addTo(leafletMap);
+
+      enforcePolylineZOrder();
+    }
+
+    async function renderFullRouteConnectingAllStops() {
+      const pendingStops = stops.filter(
+        s => !s.completed && Number.isFinite(s.lat) && Number.isFinite(s.lng)
+      );
+
+      if (pendingStops.length < 2) {
+        clearFullRouteLayers();
+        fullRouteCoords = [];
+        if (useCanvasFallback) renderCanvasMap();
+        return;
+      }
+
+      const waypoints = pendingStops.map(s => [s.lat, s.lng]);
+      const reqId = ++fullRouteReqCounter;
+
+      setOsrmCalculating(1);
+      try {
+        const result = await fetchChainedStreetGeometry(waypoints);
+        if (reqId !== fullRouteReqCounter) return;
+
+        fullRouteCoords = result.coords;
+        if (!useCanvasFallback && leafletMap && typeof window.L !== "undefined") {
+          drawFullRoutePolyline(fullRouteCoords, !result.allFromOsrm);
+        } else if (useCanvasFallback) {
+          renderCanvasMap();
+        }
+      } finally {
+        setOsrmCalculating(-1);
+      }
+    }
+
+    function clearActiveRouteLayers() {
+      if (activeRouteBorderPolyline && leafletMap) {
+        try { leafletMap.removeLayer(activeRouteBorderPolyline); } catch (e) {}
+        activeRouteBorderPolyline = null;
+      }
+      if (activeRoutePolyline && leafletMap) {
+        try { leafletMap.removeLayer(activeRoutePolyline); } catch (e) {}
+        activeRoutePolyline = null;
+      }
+    }
+
+    function drawActiveRoutePolyline(coords, isOfflineFallback = false) {
+      if (!leafletMap || typeof window.L === "undefined") return;
+      clearActiveRouteLayers();
+
+      activeRouteBorderPolyline = L.polyline(coords, {
+        color: "#ffffff",
+        weight: 9,
+        opacity: 0.96,
+        lineCap: "round",
+        lineJoin: "round",
+        dashArray: isOfflineFallback ? "7, 9" : null,
+        interactive: false
+      }).addTo(leafletMap);
+
+      activeRoutePolyline = L.polyline(coords, {
+        color: "#f97316",
+        weight: 6,
+        opacity: 1.0,
+        lineCap: "round",
+        lineJoin: "round",
+        dashArray: isOfflineFallback ? "7, 9" : null,
+        interactive: false
+      }).addTo(leafletMap);
+
+      enforcePolylineZOrder();
+    }
+
+    async function renderActiveRouteToSelectedStop(forceRecalculate = false) {
+      const selected = stops.find(s => s.id === selectedStopId && !s.completed) || null;
+
+      if (!userLocation || !selected) {
+        clearActiveRouteLayers();
+        activeRouteCoords = [];
+        lastActiveRouteOrigin = null;
+        lastActiveRouteTargetId = null;
+        if (useCanvasFallback) renderCanvasMap();
+        return;
+      }
+
+      const now = Date.now();
+      if (
+        !forceRecalculate &&
+        lastActiveRouteTargetId === selected.id &&
+        lastActiveRouteOrigin &&
+        haversineMeters(lastActiveRouteOrigin, userLocation) < 12 &&
+        now - lastActiveRouteTimestamp < 4500 &&
+        activeRouteCoords.length > 1
+      ) {
+        return;
+      }
+
+      lastActiveRouteOrigin = [...userLocation];
+      lastActiveRouteTargetId = selected.id;
+      lastActiveRouteTimestamp = now;
+
+      const reqId = ++activeRouteReqCounter;
+      setOsrmCalculating(1);
+      try {
+        const result = await fetchChainedStreetGeometry([userLocation, [selected.lat, selected.lng]]);
+        if (reqId !== activeRouteReqCounter) return;
+
+        activeRouteCoords = result.coords;
+        if (!useCanvasFallback && leafletMap && typeof window.L !== "undefined") {
+          drawActiveRoutePolyline(activeRouteCoords, !result.allFromOsrm);
+        } else if (useCanvasFallback) {
+          renderCanvasMap();
+        }
+      } finally {
+        setOsrmCalculating(-1);
+      }
+    }
+
+    function refreshAllRouteLayers() {
+      renderBreadcrumbTrail();
+      renderFullRouteConnectingAllStops();
+      renderActiveRouteToSelectedStop(true);
+    }
+
+    /* =========================================================================
+       5. MARCADOR GPS AZUL PULSANTE GOOGLE MAPS & PINS COM ORDEM ORIGINAL
+       ========================================================================= */
+    function createGoogleMapsPulseIcon() {
+      const headingHtml = (typeof userHeading === "number" && Number.isFinite(userHeading))
+        ? `<div class="gmaps-gps-heading" style="transform: translateX(-50%) rotate(${userHeading}deg);"></div>`
+        : "";
+      return L.divIcon({
+        className: "custom-gps-marker",
+        html: `<div class="gmaps-gps-wrapper">${headingHtml}<div class="gmaps-gps-pulse"></div><div class="gmaps-gps-dot"></div></div>`,
+        iconSize: [58, 58],
+        iconAnchor: [29, 29]
+      });
+    }
+
+    function moveUserMarkerSmooth(targetLatLng) {
+      if (useCanvasFallback || !leafletMap || typeof window.L === "undefined") {
+        if (useCanvasFallback) renderCanvasMap();
+        return;
+      }
+
+      const icon = createGoogleMapsPulseIcon();
+      if (!userMarker) {
+        userMarker = L.marker(targetLatLng, {
+          icon,
+          zIndexOffset: 3000,
+          interactive: false
+        }).addTo(leafletMap);
+        return;
+      }
+
+      userMarker.setIcon(icon);
+      userMarker.setZIndexOffset(3000);
+
+      const current = userMarker.getLatLng();
+      const dist = haversineMeters([current.lat, current.lng], targetLatLng);
+      if (animFrameMarker) cancelAnimationFrame(animFrameMarker);
+
+      if (dist < 1.5 || dist > 250) {
+        userMarker.setLatLng(targetLatLng);
+        return;
+      }
+
+      const start = performance.now();
+      const duration = 420;
+      function step(now) {
+        const t = Math.min(1, (now - start) / duration);
+        const lat = current.lat + (targetLatLng[0] - current.lat) * t;
+        const lng = current.lng + (targetLatLng[1] - current.lng) * t;
+        userMarker.setLatLng([lat, lng]);
+        if (t < 1) {
+          animFrameMarker = requestAnimationFrame(step);
+        }
+      }
+      animFrameMarker = requestAnimationFrame(step);
+    }
+
+    function createStopPinIcon(stop) {
+      const isSelected = stop.id === selectedStopId;
+      const cls = [
+        "stop-pin",
+        stop.completed ? "is-completed" : "",
+        isSelected ? "is-selected" : ""
+      ].filter(Boolean).join(" ");
+
+      const badgeHtml = stop.qty > 1
+        ? `<span class="marker-qty-badge">${escapeHtml(stop.qty)}</span>`
+        : "";
+
+      return L.divIcon({
+        className: "custom-stop-marker",
+        html: `<div class="marker-dot-wrap">${badgeHtml}<div class="${cls}">${escapeHtml(stop.order)}</div></div>`,
+        iconSize: [38, 38],
+        iconAnchor: [19, 19]
+      });
+    }
+
+    function renderStopMarkers() {
+      if (useCanvasFallback || !leafletMap || typeof window.L === "undefined") {
+        if (useCanvasFallback) renderCanvasMap();
+        return;
+      }
+
+      stopMarkers.forEach(m => leafletMap.removeLayer(m));
+      stopMarkers.clear();
+
+      stops.forEach(stop => {
+        if (!Number.isFinite(stop.lat) || !Number.isFinite(stop.lng)) return;
+        const isSelected = stop.id === selectedStopId;
+
+        const marker = L.marker([stop.lat, stop.lng], {
+          icon: createStopPinIcon(stop),
+          zIndexOffset: isSelected ? 2200 : stop.completed ? 400 : 1200
+        }).addTo(leafletMap);
+
+        marker.on("click", () => {
+          selectStop(stop.id, true, false);
+        });
+
+        stopMarkers.set(stop.id, marker);
+      });
+    }
+
+    /* =========================================================================
+       6. INICIALIZAÇÃO DO MAPA LEAFLET 1.9.4 + FALLBACK HTML5 CANVAS
+       ========================================================================= */
+    function latLngToCanvasPoint(lat, lng, width, height) {
+      const scale = Math.pow(2, canvasZoom) * 256 / 360;
+      const x = width / 2 + (lng - canvasCenter.lng) * scale;
+      const y = height / 2 - (lat - canvasCenter.lat) * scale * 1.15;
+      return { x, y };
+    }
+
+    function drawCanvasPolyline(ctx, coords, width, height, strokeStyle, lineWidth, dash = []) {
+      if (!Array.isArray(coords) || coords.length < 2) return;
+      ctx.save();
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      if (dash.length) ctx.setLineDash(dash);
+      ctx.beginPath();
+      coords.forEach((pt, idx) => {
+        const p = latLngToCanvasPoint(pt[0], pt[1], width, height);
+        if (idx === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function renderCanvasMap() {
+      const canvas = document.getElementById("canvas-street-map");
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(240, Math.floor(rect.width || canvas.parentElement.clientWidth || 600));
+      const height = Math.max(180, Math.floor(rect.height || canvas.parentElement.clientHeight || 300));
+      const dpr = window.devicePixelRatio || 1;
+
+      if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+      }
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Fundo quadriculado estilo mapa urbano
+      ctx.fillStyle = "#161b20";
+      ctx.fillRect(0, 0, width, height);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < width; gx += 40) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, height);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy < height; gy += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(width, gy);
+        ctx.stroke();
+      }
+
+      // 1) Rastro cinza
+      drawCanvasPolyline(ctx, breadcrumbTrail, width, height, "#475569", 8);
+      drawCanvasPolyline(ctx, breadcrumbTrail, width, height, "#9ca3af", 5);
+
+      // 2) Rota geral roxa
+      drawCanvasPolyline(ctx, fullRouteCoords, width, height, "#3b0764", 8);
+      drawCanvasPolyline(ctx, fullRouteCoords, width, height, "#a855f7", 5);
+
+      // 3) Rota ativa laranja
+      drawCanvasPolyline(ctx, activeRouteCoords, width, height, "#ffffff", 9);
+      drawCanvasPolyline(ctx, activeRouteCoords, width, height, "#f97316", 6);
+
+      // Marcadores das paradas
+      canvasPinHitboxes = [];
+      stops.forEach(stop => {
+        if (!Number.isFinite(stop.lat) || !Number.isFinite(stop.lng)) return;
+        const p = latLngToCanvasPoint(stop.lat, stop.lng, width, height);
+        const isSelected = stop.id === selectedStopId;
+        const r = isSelected ? 17 : 14;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = stop.completed ? "#10b981" : (isSelected ? "#f97316" : "#2563eb");
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 11px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(stop.order), p.x, p.y + 0.5);
+
+        if (stop.qty > 1) {
+          ctx.beginPath();
+          ctx.arc(p.x + r - 2, p.y - r + 2, 9, 0, Math.PI * 2);
+          ctx.fillStyle = "#facc15";
+          ctx.fill();
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = "#111827";
+          ctx.font = "800 9px Inter, sans-serif";
+          ctx.fillText(String(stop.qty), p.x + r - 2, p.y - r + 2.5);
+        }
+
+        canvasPinHitboxes.push({ id: stop.id, x: p.x, y: p.y, r: r + 5 });
+      });
+
+      // Bolinha azul GPS
+      if (userLocation) {
+        const up = latLngToCanvasPoint(userLocation[0], userLocation[1], width, height);
+        ctx.beginPath();
+        ctx.arc(up.x, up.y, 16, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(26, 115, 232, 0.28)";
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(up.x, up.y, 8.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#1a73e8";
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function enableCanvasFallback() {
+      if (useCanvasFallback) {
+        renderCanvasMap();
+        return;
+      }
+      useCanvasFallback = true;
+      const mapDiv = document.getElementById("map");
+      const canvas = document.getElementById("canvas-street-map");
+      if (mapDiv) mapDiv.style.display = "none";
+      if (canvas) {
+        canvas.style.display = "block";
+        let dragging = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        canvas.addEventListener("pointerdown", e => {
+          const rect = canvas.getBoundingClientRect();
+          const px = e.clientX - rect.left;
+          const py = e.clientY - rect.top;
+          const hit = canvasPinHitboxes.find(h => Math.hypot(h.x - px, h.y - py) <= h.r);
+          if (hit) {
+            selectStop(hit.id, true, false);
+            return;
+          }
+          dragging = true;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          followGps = false;
+          pauseAutoZoomManually(8000);
+        });
+
+        window.addEventListener("pointermove", e => {
+          if (!dragging) return;
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          const scale = Math.pow(2, canvasZoom) * 256 / 360;
+          canvasCenter.lng -= dx / scale;
+          canvasCenter.lat += dy / (scale * 1.15);
+          renderCanvasMap();
+        });
+
+        window.addEventListener("pointerup", () => {
+          dragging = false;
+        });
+
+        canvas.addEventListener("wheel", e => {
+          e.preventDefault();
+          followGps = false;
+          pauseAutoZoomManually(8000);
+          canvasZoom = Math.min(19, Math.max(11, canvasZoom + (e.deltaY < 0 ? 0.6 : -0.6)));
+          renderCanvasMap();
+        }, { passive: false });
+      }
+      renderCanvasMap();
+    }
+
+    function initMap() {
+      const firstStop = stops.find(s => !s.completed) || stops[0] || DEFAULT_CAMBE_STOPS[0];
+      const initialCenter = userLocation || [firstStop.lat, firstStop.lng];
+      canvasCenter = { lat: initialCenter[0], lng: initialCenter[1] };
+
+      if (typeof window.L === "undefined" || window.__leafletUnavailable) {
+        enableCanvasFallback();
+        return;
+      }
+
+      try {
+        leafletMap = L.map("map", {
+          center: initialCenter,
+          zoom: 15,
+          zoomControl: true
+        });
+
+        const tileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap"
+        });
+
+        let tileErrorCount = 0;
+        let switchedToCarto = false;
+        tileLayer.on("tileerror", () => {
+          tileErrorCount++;
+          if (tileErrorCount >= 5 && !switchedToCarto) {
+            switchedToCarto = true;
+            tileErrorCount = 0;
+            tileLayer.setUrl("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png");
+          } else if (tileErrorCount >= 5 && switchedToCarto) {
+            enableCanvasFallback();
+          }
+        });
+
+        tileLayer.addTo(leafletMap);
+
+        // Interação manual (arrastar ou zoom): pausa auto-zoom por 8 segundos
+        leafletMap.on("dragstart zoomstart", ev => {
+          if (ev && ev.originalEvent) {
+            followGps = false;
+            pauseAutoZoomManually(8000);
+          }
+        });
+
+        setTimeout(() => {
+          if (leafletMap) leafletMap.invalidateSize();
+        }, 120);
+      } catch (err) {
+        enableCanvasFallback();
+      }
+    }
+
+    function fitRouteOrStop(stop) {
+      if (!stop) return;
+      fitActivePairBounds(stop, true);
+    }
+
+    function focusStopOnMap(stop) {
+      if (!stop) return;
+      fitActivePairBounds(stop, true);
+    }
+
+    /* =========================================================================
+       7. GPS REAL + SIMULAÇÃO DEMO SEGURA + SCREEN WAKELOCK
+       ========================================================================= */
+    function updateGpsPillUi() {
+      const dot = document.getElementById("gps-status-dot");
+      const label = document.getElementById("gps-status-label");
+      if (!dot || !label) return;
+
+      if (gpsRealRecebido) {
+        dot.className = "rounded-circle bg-success d-inline-block";
+        label.textContent = "GPS Real";
+      } else if (simulacaoAtiva) {
+        dot.className = "rounded-circle bg-primary d-inline-block";
+        label.textContent = "Demo GPS";
+      } else {
+        dot.className = "rounded-circle bg-secondary d-inline-block";
+        label.textContent = "GPS Pausado";
+      }
+    }
+
+    function handlePositionUpdate(pos, isSimulated = false) {
+      if (!pos || !pos.coords) return;
+      const isFirst = !userLocation;
+      const nextPos = [Number(pos.coords.latitude), Number(pos.coords.longitude)];
+      if (!Number.isFinite(nextPos[0]) || !Number.isFinite(nextPos[1])) return;
+
+      if (typeof pos.coords.heading === "number" && Number.isFinite(pos.coords.heading)) {
+        userHeading = pos.coords.heading;
+      }
+
+      userLocation = nextPos;
+      moveUserMarkerSmooth(nextPos);
+      atualizarRastro(nextPos);
+      renderActiveRouteToSelectedStop(false);
+
+      const selected = stops.find(s => s.id === selectedStopId && !s.completed);
+      if (isFirst) {
+        if (selected) {
+          fitActivePairBounds(selected, true);
+        } else if (!useCanvasFallback && leafletMap && typeof window.L !== "undefined") {
+          leafletMap.setView(nextPos, 15, { animate: false });
+        } else if (useCanvasFallback) {
+          canvasCenter = { lat: nextPos[0], lng: nextPos[1] };
+          renderCanvasMap();
+        }
+      } else if (followGps && !isManualZoomPaused()) {
+        if (selected && !isSimulated) {
+          fitActivePairBounds(selected, false);
+        } else if (useCanvasFallback) {
+          canvasCenter = { lat: nextPos[0], lng: nextPos[1] };
+          renderCanvasMap();
+        }
+      }
+    }
+
+    function stepDemoSimulation() {
+      if (!simulacaoAtiva || gpsRealRecebido) return;
+      simStep++;
+
+      const selected = stops.find(s => s.id === selectedStopId && !s.completed) || DEFAULT_CAMBE_STOPS[0];
+      const originLat = -23.2792;
+      const originLng = -51.2835;
+      const frac = Math.min(0.72, (simStep % 14) / 16);
+      const lat = originLat + (selected.lat - originLat) * frac + Math.sin(simStep * 0.5) * 0.00014;
+      const lng = originLng + (selected.lng - originLng) * frac + Math.cos(simStep * 0.45) * 0.00014;
+
+      const dLat = lat - originLat;
+      const dLng = lng - originLng;
+      const heading = ((Math.atan2(dLng, dLat) * 180) / Math.PI + 360) % 360;
+
+      handlePositionUpdate({
+        coords: {
+          latitude: lat,
+          longitude: lng,
+          heading
+        }
+      }, true);
+    }
+
+    function startGeolocationAndDemo() {
+      updateGpsPillUi();
+
+      if (simulacaoAtiva && !userLocation) {
+        stepDemoSimulation();
+      }
+
+      if (!simTimer) {
+        simTimer = setInterval(stepDemoSimulation, 2400);
+      }
+
+      if (navigator.geolocation && typeof navigator.geolocation.watchPosition === "function") {
+        try {
+          navigator.geolocation.watchPosition(
+            pos => {
+              gpsRealRecebido = true;
+              simulacaoAtiva = false;
+              updateGpsPillUi();
+              handlePositionUpdate(pos, false);
+            },
+            err => {
+              console.warn("Geolocalização real indisponível, mantendo modo demo:", err && err.message ? err.message : err);
+              gpsRealRecebido = false;
+              simulacaoAtiva = true;
+              updateGpsPillUi();
+              if (!userLocation) stepDemoSimulation();
+            },
+            {
+              enableHighAccuracy: true,
+              maximumAge: 1000,
+              timeout: 10000
+            }
+          );
+        } catch (e) {
+          gpsRealRecebido = false;
+          simulacaoAtiva = true;
+          updateGpsPillUi();
+        }
+      }
+    }
+
+    async function requestScreenWakeLock(silent = false) {
+      if (!("wakeLock" in navigator) || typeof navigator.wakeLock.request !== "function") {
+        if (!silent) showToast("Screen WakeLock não suportado neste navegador.");
+        return;
+      }
+      try {
+        if (wakeLockSentinel && !wakeLockSentinel.released) {
+          await wakeLockSentinel.release();
+          wakeLockSentinel = null;
+          document.getElementById("btn-wake-lock").classList.remove("is-awake");
+          if (!silent) showToast("WakeLock liberado.");
+          return;
+        }
+        wakeLockSentinel = await navigator.wakeLock.request("screen");
+        document.getElementById("btn-wake-lock").classList.add("is-awake");
+        wakeLockSentinel.addEventListener("release", () => {
+          document.getElementById("btn-wake-lock").classList.remove("is-awake");
+        });
+        if (!silent) showToast("Tela mantida ligada (WakeLock ativo).");
+      } catch (e) {
+        if (!silent) showToast("Não foi possível ativar o WakeLock agora.");
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && wakeLockSentinel && wakeLockSentinel.released) {
+        requestScreenWakeLock(true);
+      }
+    });
+
+    /* =========================================================================
+       8. CONTADORES, CÓDIGO DE BARRAS CODE 128, SELEÇÃO & CONCLUSÃO SEQUENCIAL
+       ========================================================================= */
+    function updateCounters() {
+      const total = stops.length;
+      const completed = stops.filter(s => s.completed).length;
+      const pending = total - completed;
+
+      const tEl = document.getElementById("count-total");
+      const pEl = document.getElementById("count-pending");
+      const cEl = document.getElementById("count-completed");
+      if (tEl) tEl.textContent = String(total);
+      if (pEl) pEl.textContent = String(pending);
+      if (cEl) cEl.textContent = String(completed);
+    }
+
+    function buildBarcodePayload(stop) {
+      const base = `${rotaId}-${stop.order}-${stop.id}`
+        .replace(/[^A-Za-z0-9\-_.$/+%]/g, "")
+        .slice(0, 28);
+      return base || `MAPO-${stop.order}`;
+    }
+
+    function renderBarcodesInCards() {
+      if (typeof window.JsBarcode === "undefined") return;
+      document.querySelectorAll("svg[data-barcode]").forEach(svg => {
+        const val = svg.getAttribute("data-barcode");
+        if (!val) return;
+        try {
+          window.JsBarcode(svg, val, {
+            format: "CODE128",
+            width: 1.25,
+            height: 18,
+            displayValue: true,
+            fontSize: 8.5,
+            margin: 1,
+            background: "#ffffff",
+            lineColor: "#111827"
+          });
+        } catch (e) {}
+      });
+    }
+
+    function selectStop(stopId, shouldFit = false, alignToTop = false) {
+      const exists = stops.some(s => s.id === stopId);
+      if (!exists) return;
+
+      selectedStopId = stopId;
+      saveSelectedStopIdToStorage(selectedStopId);
+
+      if (shouldFit) {
+        resumeAutoZoom();
+      }
+
+      renderStopMarkers();
+      renderStopsList(true, alignToTop);
+      renderActiveRouteToSelectedStop(true);
+
+      const selectedObj = stops.find(s => s.id === stopId);
+      if (shouldFit && selectedObj) {
+        fitActivePairBounds(selectedObj, true);
+      }
+    }
+
+    function determineNextPendingStopId(completedStopId, orderedBeforeMove) {
+      const idx = orderedBeforeMove.findIndex(s => s.id === completedStopId);
+      if (idx === -1) {
+        const fallback = stops.find(s => !s.completed);
+        return fallback ? fallback.id : null;
+      }
+
+      for (let i = idx + 1; i < orderedBeforeMove.length; i++) {
+        const cand = orderedBeforeMove[i];
+        if (!cand.completed && cand.id !== completedStopId) {
+          return cand.id;
+        }
+      }
+
+      for (let i = idx - 1; i >= 0; i--) {
+        const cand = orderedBeforeMove[i];
+        if (!cand.completed && cand.id !== completedStopId) {
+          return cand.id;
+        }
+      }
+
+      return null;
+    }
+
+    function completeStopWithAnimation(stopId, cardEl) {
+      const idx = stops.findIndex(s => s.id === stopId);
+      if (idx === -1) return;
+
+      const wasSelected = selectedStopId === stopId;
+      const snapshotBeforeMove = stops.map(s => ({ ...s }));
+      const nextPendingId = wasSelected ? determineNextPendingStopId(stopId, snapshotBeforeMove) : selectedStopId;
+
+      if (cardEl) {
+        cardEl.classList.add("entregando");
+        setTimeout(() => cardEl.classList.add("flash"), 140);
+        setTimeout(() => cardEl.classList.add("sumindo"), 360);
+      }
+
+      setTimeout(() => {
+        const target = stops.find(s => s.id === stopId);
+        if (target) {
+          target.completed = true;
+        }
+        stops = ordenarEntregasComConcluidosNoFinal(stops);
+
+        if (wasSelected) {
+          selectedStopId = nextPendingId;
+          saveSelectedStopIdToStorage(selectedStopId);
+        } else if (selectedStopId && !stops.some(s => s.id === selectedStopId && !s.completed)) {
+          const anyPending = stops.find(s => !s.completed);
+          selectedStopId = anyPending ? anyPending.id : null;
+          saveSelectedStopIdToStorage(selectedStopId);
+        }
+
+        saveStopsToStorage();
+        updateCounters();
+        renderStopMarkers();
+
+        if (!selectedStopId) {
+          clearActiveRouteLayers();
+          activeRouteCoords = [];
+          renderStopsList(false, false);
+          renderFullRouteConnectingAllStops();
+          showToast("Todas as entregas foram concluídas!");
+          return;
+        }
+
+        if (wasSelected) {
+          resumeAutoZoom();
+        }
+
+        renderStopsList(wasSelected, wasSelected);
+        refreshAllRouteLayers();
+
+        const nextSelectedStop = stops.find(s => s.id === selectedStopId);
+        if (wasSelected && nextSelectedStop) {
+          fitActivePairBounds(nextSelectedStop, true);
+        }
+
+        showToast("Entrega concluída e movida para o final!");
+      }, 620);
+    }
+
+    function restoreStop(stopId) {
+      const target = stops.find(s => s.id === stopId);
+      if (!target) return;
+      target.completed = false;
+      stops = ordenarEntregasComConcluidosNoFinal(stops);
+      selectedStopId = target.id;
+      saveSelectedStopIdToStorage(selectedStopId);
+      saveStopsToStorage();
+      updateCounters();
+      renderStopMarkers();
+      renderStopsList(true, false);
+      refreshAllRouteLayers();
+      showToast("Parada restaurada para pendentes.");
+    }
+
+    // Reordena cards na lista preservando o stop.order original de cada parada
+    function reorderStops(sourceId, targetId) {
+      if (!sourceId || !targetId || sourceId === targetId) return;
+      const fromIdx = stops.findIndex(s => s.id === sourceId);
+      const toIdx = stops.findIndex(s => s.id === targetId);
+      if (fromIdx === -1 || toIdx === -1) return;
+
+      const [moved] = stops.splice(fromIdx, 1);
+      stops.splice(toIdx, 0, moved);
+      stops = ordenarEntregasComConcluidosNoFinal(stops);
+
+      saveStopsToStorage();
+      renderStopMarkers();
+      renderStopsList(false, false);
+      refreshAllRouteLayers();
+    }
+
+    function attachSwipeToComplete(cardEl, stopId) {
+      let startX = 0;
+      let startY = 0;
+      let deltaX = 0;
+      let isSwiping = false;
+      let lockedDirection = null;
+
+      cardEl.addEventListener("touchstart", e => {
+        if (e.target.closest(".drag-handle") || e.target.closest("button") || e.target.closest(".check-stop-btn")) return;
+        if (!e.touches || e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        deltaX = 0;
+        isSwiping = true;
+        lockedDirection = null;
+        cardEl.classList.add("swiping");
+      }, { passive: true });
+
+      cardEl.addEventListener("touchmove", e => {
+        if (!isSwiping || !e.touches || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+
+        if (!lockedDirection) {
+          if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+            lockedDirection = Math.abs(dx) > Math.abs(dy) ? "horizontal" : "vertical";
+          }
+        }
+
+        if (lockedDirection === "horizontal" && dx > 0) {
+          e.preventDefault();
+          deltaX = Math.min(dx, 140);
+          cardEl.style.transform = `translateX(${deltaX}px)`;
+        }
+      }, { passive: false });
+
+      const finishSwipe = () => {
+        if (!isSwiping) return;
+        isSwiping = false;
+        cardEl.classList.remove("swiping");
+        if (lockedDirection === "horizontal" && deltaX >= 75) {
+          cardEl.style.transform = "translateX(120px)";
+          completeStopWithAnimation(stopId, cardEl);
+        } else {
+          cardEl.style.transform = "";
+        }
+        deltaX = 0;
+        lockedDirection = null;
+      };
+
+      cardEl.addEventListener("touchend", finishSwipe);
+      cardEl.addEventListener("touchcancel", finishSwipe);
+    }
+
+    function renderStopsList(scrollIntoViewSelected = false, alignToTop = false) {
+      const container = document.getElementById("stops-list");
+      container.innerHTML = "";
+
+      if (stops.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-4 text-muted small">
+            Nenhuma parada na rota. Importe um CSV, use o OCR ou adicione um endereço acima.
+          </div>
+        `;
+        return;
+      }
+
+      stops.forEach(stop => {
+        const isSelected = stop.id === selectedStopId;
+
+        const wrap = document.createElement("div");
+        wrap.className = "stop-card-wrap";
+        wrap.dataset.stopId = stop.id;
+
+        if (!stop.completed) {
+          const swipeBg = document.createElement("div");
+          swipeBg.className = "stop-swipe-bg";
+          swipeBg.innerHTML = `<i class="fas fa-check-circle mr-2"></i>Deslize para concluir`;
+          wrap.appendChild(swipeBg);
+        }
+
+        const card = document.createElement("div");
+        card.className = [
+          "stop-card",
+          isSelected ? "is-selected" : "",
+          stop.completed ? "is-completed" : ""
+        ].filter(Boolean).join(" ");
+        card.dataset.stopId = stop.id;
+        card.draggable = !stop.completed;
+
+        const badgeEl = document.createElement("div");
+        badgeEl.className = [
+          "stop-order-badge",
+          isSelected ? "is-selected" : "",
+          stop.completed ? "is-completed" : ""
+        ].filter(Boolean).join(" ");
+        badgeEl.textContent = String(stop.order);
+
+        const infoEl = document.createElement("div");
+        infoEl.style.cssText = "flex: 1 1 auto; min-width: 0;";
+
+        // 1º: ENDEREÇO
+        const addrEl = document.createElement("div");
+        addrEl.className = "stop-address-text";
+        addrEl.textContent = stop.address;
+        infoEl.appendChild(addrEl);
+
+        // 2º: CEP
+        const cepEl = document.createElement("div");
+        cepEl.className = "stop-cep-text";
+        cepEl.textContent = stop.cep ? `CEP ${stop.cep}` : "CEP não informado";
+        infoEl.appendChild(cepEl);
+
+        // 3º: CLIENTE
+        const clientEl = document.createElement("div");
+        clientEl.className = "stop-client-text";
+        clientEl.textContent = stop.client || "Cliente não informado";
+        infoEl.appendChild(clientEl);
+
+        // Código de barras Code 128
+        const bcWrap = document.createElement("div");
+        bcWrap.className = "stop-barcode-box";
+        const bcSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        bcSvg.setAttribute("data-barcode", buildBarcodePayload(stop));
+        bcWrap.appendChild(bcSvg);
+        infoEl.appendChild(bcWrap);
+
+        card.appendChild(badgeEl);
+        card.appendChild(infoEl);
+
+        if (stop.qty > 1) {
+          const qtyPill = document.createElement("span");
+          qtyPill.className = "qty-pill";
+          qtyPill.textContent = `${stop.qty}x`;
+          qtyPill.title = `Quantidade: ${stop.qty}`;
+          card.appendChild(qtyPill);
+        }
+
+        if (!stop.completed) {
+          const checkBtn = document.createElement("button");
+          checkBtn.type = "button";
+          checkBtn.className = "check-stop-btn";
+          checkBtn.title = "Marcar entrega como concluída";
+          checkBtn.setAttribute("aria-label", "Marcar entrega como concluída");
+          checkBtn.innerHTML = `<i class="fas fa-check"></i>`;
+          checkBtn.addEventListener("click", ev => {
+            ev.stopPropagation();
+            completeStopWithAnimation(stop.id, card);
+          });
+          card.appendChild(checkBtn);
+
+          const handle = document.createElement("div");
+          handle.className = "drag-handle";
+          handle.title = "Arrastar para reordenar";
+          handle.innerHTML = `<i class="fas fa-grip-vertical"></i>`;
+          card.appendChild(handle);
+
+          handle.addEventListener("pointerdown", ev => {
+            ev.stopPropagation();
+            isPointerDragging = true;
+            pointerDragId = stop.id;
+            pointerDragEl = card;
+            card.style.opacity = "0.75";
+          });
+
+          card.addEventListener("dragstart", ev => {
+            draggedStopId = stop.id;
+            ev.dataTransfer.effectAllowed = "move";
+            ev.dataTransfer.setData("text/plain", stop.id);
+          });
+
+          card.addEventListener("dragover", ev => {
+            ev.preventDefault();
+            if (draggedStopId && draggedStopId !== stop.id) {
+              card.classList.add("drag-over");
+            }
+          });
+
+          card.addEventListener("dragleave", () => {
+            card.classList.remove("drag-over");
+          });
+
+          card.addEventListener("drop", ev => {
+            ev.preventDefault();
+            card.classList.remove("drag-over");
+            const sourceId = draggedStopId || ev.dataTransfer.getData("text/plain");
+            draggedStopId = null;
+            reorderStops(sourceId, stop.id);
+          });
+
+          attachSwipeToComplete(card, stop.id);
+        } else {
+          const restoreBtn = document.createElement("button");
+          restoreBtn.type = "button";
+          restoreBtn.className = "restore-stop-btn";
+          restoreBtn.title = "Restaurar parada para pendentes";
+          restoreBtn.setAttribute("aria-label", "Restaurar parada para pendentes");
+          restoreBtn.innerHTML = `<i class="fas fa-undo"></i>`;
+          restoreBtn.addEventListener("click", ev => {
+            ev.stopPropagation();
+            restoreStop(stop.id);
+          });
+          card.appendChild(restoreBtn);
+        }
+
+        card.addEventListener("click", () => {
+          if (!isPointerDragging) {
+            selectStop(stop.id, true, false);
+          }
+        });
+
+        wrap.appendChild(card);
+        container.appendChild(wrap);
+      });
+
+      renderBarcodesInCards();
+
+      if (scrollIntoViewSelected && selectedStopId) {
+        const activeCard = container.querySelector(`.stop-card[data-stop-id="${CSS.escape(selectedStopId)}"]`);
+        if (activeCard) {
+          if (alignToTop) {
+            const activeWrap = activeCard.closest(".stop-card-wrap") || activeCard;
+            const containerRect = container.getBoundingClientRect();
+            const targetRect = activeWrap.getBoundingClientRect();
+            const nextScrollTop = Math.max(0, container.scrollTop + (targetRect.top - containerRect.top) - 4);
+            container.scrollTop = nextScrollTop;
+          } else {
+            activeCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        }
+      }
+    }
+
+    document.addEventListener("pointermove", ev => {
+      if (!isPointerDragging || !pointerDragId) return;
+      const listEl = document.getElementById("stops-list");
+      const cards = Array.from(listEl.querySelectorAll(".stop-card:not(.is-completed)"));
+      cards.forEach(c => c.classList.remove("drag-over"));
+      const target = cards.find(c => {
+        if (c.dataset.stopId === pointerDragId) return false;
+        const rect = c.getBoundingClientRect();
+        return ev.clientY >= rect.top && ev.clientY <= rect.bottom;
+      });
+      if (target) target.classList.add("drag-over");
+    });
+
+    document.addEventListener("pointerup", () => {
+      if (!isPointerDragging) return;
+      const listEl = document.getElementById("stops-list");
+      const cards = Array.from(listEl.querySelectorAll(".stop-card"));
+      const overCard = cards.find(c => c.classList.contains("drag-over"));
+      cards.forEach(c => c.classList.remove("drag-over"));
+      if (pointerDragEl) pointerDragEl.style.opacity = "";
+      if (overCard && pointerDragId) {
+        reorderStops(pointerDragId, overCard.dataset.stopId);
+      }
+      isPointerDragging = false;
+      pointerDragId = null;
+      pointerDragEl = null;
+    });
+
+    /* =========================================================================
+       9. OTIMIZAÇÃO DE SEQUÊNCIA (VIZINHO MAIS PRÓXIMO + 2-OPT) & AUTOCOMPLETE
+       ========================================================================= */
+    function computeSequenceDistance(startPt, seq) {
+      let dist = 0;
+      let cur = startPt;
+      for (let i = 0; i < seq.length; i++) {
+        dist += haversineMeters(cur, [seq[i].lat, seq[i].lng]);
+        cur = [seq[i].lat, seq[i].lng];
+      }
+      return dist;
+    }
+
+    function applyTwoOptImprovement(startPt, seq) {
+      if (seq.length < 4) return seq;
+      let best = [...seq];
+      let bestDist = computeSequenceDistance(startPt, best);
+      let improved = true;
+      let guard = 0;
+
+      while (improved && guard < 40) {
+        improved = false;
+        guard++;
+        for (let i = 0; i < best.length - 1; i++) {
+          for (let k = i + 1; k < best.length; k++) {
+            const candidate = [
+              ...best.slice(0, i),
+              ...best.slice(i, k + 1).reverse(),
+              ...best.slice(k + 1)
+            ];
+            const candDist = computeSequenceDistance(startPt, candidate);
+            if (candDist + 1 < bestDist) {
+              best = candidate;
+              bestDist = candDist;
+              improved = true;
+            }
+          }
+        }
+      }
+      return best;
+    }
+
+    function optimizePendingStops() {
+      const pending = stops.filter(s => !s.completed);
+      const completed = stops.filter(s => s.completed);
+      if (pending.length < 2) {
+        showToast("Adicione pelo menos 2 paradas pendentes para otimizar.");
+        return;
+      }
+
+      const startPt = userLocation || [pending[0].lat, pending[0].lng];
+      const remaining = [...pending];
+      const greedyOrdered = [];
+      let currentPt = startPt;
+
+      while (remaining.length > 0) {
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < remaining.length; i++) {
+          const d = haversineMeters(currentPt, [remaining[i].lat, remaining[i].lng]);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+        const [nextStop] = remaining.splice(bestIdx, 1);
+        greedyOrdered.push(nextStop);
+        currentPt = [nextStop.lat, nextStop.lng];
+      }
+
+      const refinedOrdered = applyTwoOptImprovement(startPt, greedyOrdered);
+
+      stops = [...refinedOrdered, ...completed];
+      selectedStopId = stops[0] ? stops[0].id : null;
+      saveSelectedStopIdToStorage(selectedStopId);
+      saveStopsToStorage();
+      resumeAutoZoom();
+      renderStopMarkers();
+      renderStopsList(true, true);
+      refreshAllRouteLayers();
+      if (stops[0]) fitActivePairBounds(stops[0], true);
+      showToast("Sequência otimizada preservando os números originais!");
+    }
+
+    async function geocodeAddress(query) {
+      const normalized = query.trim().toLowerCase();
+      const localMatch = LOCAL_ADDRESS_SUGGESTIONS.find(item =>
+        item.label.toLowerCase().includes(normalized) || (item.cep && normalized.includes(item.cep.replace("-", "")))
+      );
+      if (localMatch) {
+        return {
+          address: localMatch.label,
+          cep: localMatch.cep,
+          lat: localMatch.lat,
+          lng: localMatch.lng
+        };
+      }
+
+      const cepMatch = query.match(/\b(\d{5}-?\d{3})\b/);
+      const extractedCep = cepMatch ? cepMatch[1] : "";
+
+      try {
+        const searchQuery = /camb[ée]|londrina|\bpr\b/i.test(query)
+          ? query
+          : `${query}, Cambé, Paraná, Brasil`;
+        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=br&limit=1&q=${encodeURIComponent(searchQuery)}`;
+        const res = await fetch(url, { headers: { Accept: "application/json" } });
+        const data = await res.json();
+        if (Array.isArray(data) && data[0]) {
+          const postcode = (data[0].address && data[0].address.postcode) || extractedCep;
+          return {
+            address: query.trim(),
+            cep: postcode,
+            lat: Number(data[0].lat),
+            lng: Number(data[0].lon)
+          };
+        }
+      } catch (e) {}
+
+      const base = userLocation || [-23.2758, -51.2784];
+      const jitterLat = (Math.random() - 0.5) * 0.008;
+      const jitterLng = (Math.random() - 0.5) * 0.008;
+      return {
+        address: query.trim(),
+        cep: extractedCep,
+        lat: Number((base[0] + jitterLat).toFixed(6)),
+        lng: Number((base[1] + jitterLng).toFixed(6))
+      };
+    }
+
+    function getNextInitialOrderNumber() {
+      const maxOrder = stops.reduce((acc, s) => {
+        const n = parseInt(s.order, 10);
+        return Number.isFinite(n) && n > acc ? n : acc;
+      }, 0);
+      return maxOrder + 1;
+    }
+
+    async function addStopByAddress(rawAddress, qty = 1, clientName = "Cliente Avulso", presetCoords = null, presetCep = "") {
+      const cleanAddr = String(rawAddress || "").trim();
+      if (!cleanAddr) return;
+
+      const geo = presetCoords
+        ? { address: cleanAddr, cep: presetCep, lat: presetCoords.lat, lng: presetCoords.lng }
+        : await geocodeAddress(cleanAddr);
+
+      const newStop = {
+        id: `PARADA-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        client: clientName,
+        address: geo.address,
+        cep: geo.cep || presetCep || "",
+        order: getNextInitialOrderNumber(),
+        qty: Math.max(1, parseInt(qty, 10) || 1),
+        completed: false,
+        lat: geo.lat,
+        lng: geo.lng
+      };
+
+      const pending = stops.filter(s => !s.completed);
+      const completed = stops.filter(s => s.completed);
+      stops = [...pending, newStop, ...completed];
+
+      selectedStopId = newStop.id;
+      saveSelectedStopIdToStorage(selectedStopId);
+      saveStopsToStorage();
+      resumeAutoZoom();
+      updateCounters();
+      renderStopMarkers();
+      renderStopsList(true, false);
+      refreshAllRouteLayers();
+      fitActivePairBounds(newStop, true);
+      showToast("Parada adicionada à rota!");
+    }
+
+    function initAutocomplete() {
+      const input = document.getElementById("quick-address-input");
+      const dropdown = document.getElementById("autocomplete-dropdown");
+      const form = document.getElementById("quick-add-form");
+      let debounceTimer = null;
+
+      function hideDropdown() {
+        dropdown.classList.add("d-none-important");
+        dropdown.innerHTML = "";
+      }
+
+      function renderSuggestionItems(items) {
+        if (!items || items.length === 0) {
+          hideDropdown();
+          return;
+        }
+        dropdown.innerHTML = "";
+        items.forEach(item => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "ac-option";
+          btn.textContent = item.cep ? `${item.label} (CEP ${item.cep})` : item.label;
+          btn.addEventListener("click", async () => {
+            input.value = "";
+            hideDropdown();
+            await addStopByAddress(item.label, 1, "Cliente Local", { lat: item.lat, lng: item.lng }, item.cep || "");
+          });
+          dropdown.appendChild(btn);
+        });
+        dropdown.classList.remove("d-none-important");
+      }
+
+      input.addEventListener("input", () => {
+        const q = input.value.trim();
+        if (q.length < 2) {
+          hideDropdown();
+          return;
+        }
+        const qLower = q.toLowerCase();
+        const localMatches = LOCAL_ADDRESS_SUGGESTIONS.filter(item =>
+          item.label.toLowerCase().includes(qLower) || item.cep.includes(qLower)
+        );
+        renderSuggestionItems(localMatches);
+
+        clearTimeout(debounceTimer);
+        if (q.length >= 4) {
+          debounceTimer = setTimeout(async () => {
+            try {
+              const biasedQuery = /camb[ée]|londrina|\bpr\b/i.test(q) ? q : `${q}, Cambé, PR`;
+              const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=br&limit=4&viewbox=-51.35,-23.22,-51.10,-23.36&q=${encodeURIComponent(biasedQuery)}`;
+              const res = await fetch(url, { headers: { Accept: "application/json" } });
+              const data = await res.json();
+              if (Array.isArray(data) && data.length > 0 && input.value.trim() === q) {
+                const remoteItems = data.map(row => ({
+                  label: row.display_name,
+                  cep: (row.address && row.address.postcode) || "",
+                  lat: Number(row.lat),
+                  lng: Number(row.lon)
+                }));
+                renderSuggestionItems([...localMatches, ...remoteItems]);
+              }
+            } catch (e) {}
+          }, 300);
+        }
+      });
+
+      form.addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const q = input.value.trim();
+        if (!q) return;
+        input.value = "";
+        hideDropdown();
+        await addStopByAddress(q, 1, "Cliente Avulso");
+      });
+
+      document.addEventListener("click", ev => {
+        if (!ev.target.closest("#quick-add-form")) {
+          hideDropdown();
+        }
+      });
+    }
+
+    /* =========================================================================
+       10. IMPORTAÇÃO / EXPORTAÇÃO CSV (7 COLUNAS DESDE A LINHA 0) & JSON
+       ========================================================================= */
+    function openCsvModal() {
+      document.getElementById("csv-modal").classList.remove("d-none-important");
+    }
+
+    function closeCsvModal() {
+      document.getElementById("csv-modal").classList.add("d-none-important");
+    }
+
+    function decodeCsvBuffer(buffer) {
+      try {
+        const utf8Text = new TextDecoder("utf-8", { fatal: false }).decode(buffer);
+        if (utf8Text.includes("\uFFFD")) {
+          return new TextDecoder("windows-1252").decode(buffer);
+        }
+        return utf8Text;
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function splitCsvLine(line) {
+      const delimiter = line.includes(";") ? ";" : ",";
+      const result = [];
+      let cur = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === delimiter && !inQuotes) {
+          result.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      result.push(cur.trim());
+      return result;
+    }
+
+    function normalizeAddrKey(addr, cep) {
+      return `${String(addr || "").toLowerCase().replace(/\s+/g, " ").trim()}|${String(cep || "").replace(/\D/g, "")}`;
+    }
+
+    async function importCsvText(rawText) {
+      if (!rawText || !rawText.trim()) {
+        showToast("Cole ou selecione um conteúdo CSV válido.");
+        return false;
+      }
+
+      const lines = rawText
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(l => l.length > 0);
+
+      if (lines.length === 0) {
+        showToast("Nenhuma linha encontrada no CSV.");
+        return false;
+      }
+
+      const deduplicate = Boolean(document.getElementById("csv-deduplicate-checkbox").checked);
+      const parsedStops = [];
+      const dedupMap = new Map();
+
+      // Lê desde a linha 0 (sem pular primeira linha como cabeçalho)
+      for (let i = 0; i < lines.length; i++) {
+        const cols = splitCsvLine(lines[i]);
+        if (cols.length < 2) continue;
+
+        const client = cols[0] || `Cliente ${i + 1}`;
+        const address = cols[1] || "";
+        if (!address) continue;
+
+        const cep = cols[2] || "";
+        const parsedOrder = parseInt(cols[3], 10);
+        const order = Number.isFinite(parsedOrder) ? parsedOrder : (i + 1);
+        const qty = Math.max(1, parseInt(cols[4], 10) || 1);
+
+        let lat = Number(String(cols[5] || "").replace(",", "."));
+        let lng = Number(String(cols[6] || "").replace(",", "."));
+
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+          const geo = await geocodeAddress(cep ? `${address} - ${cep}` : address);
+          lat = geo.lat;
+          lng = geo.lng;
+        }
+
+        const entry = {
+          id: `PARADA-${Date.now()}-${i}-${Math.floor(Math.random() * 1000)}`,
+          client,
+          address,
+          cep,
+          order,
+          qty,
+          completed: false,
+          lat,
+          lng
+        };
+
+        if (deduplicate) {
+          const key = normalizeAddrKey(address, cep);
+          if (dedupMap.has(key)) {
+            const existing = dedupMap.get(key);
+            existing.qty += qty;
+            if (client && !existing.client.includes(client)) {
+              existing.client = `${existing.client} / ${client}`;
+            }
+            continue;
+          }
+          dedupMap.set(key, entry);
+        }
+
+        parsedStops.push(entry);
+      }
+
+      if (parsedStops.length === 0) {
+        showToast("Não foi possível extrair paradas válidas do CSV.");
+        return false;
+      }
+
+      stops = ordenarEntregasComConcluidosNoFinal(parsedStops);
+      selectedStopId = stops[0] ? stops[0].id : null;
+      saveSelectedStopIdToStorage(selectedStopId);
+      saveStopsToStorage();
+      resumeAutoZoom();
+
+      updateCounters();
+      renderStopMarkers();
+      renderStopsList(true, true);
+      refreshAllRouteLayers();
+      if (stops[0]) fitActivePairBounds(stops[0], true);
+
+      showToast(`${stops.length} entrega(s) importada(s) da linha 0!`);
+      return true;
+    }
+
+    function exportStopsToCsv() {
+      if (!stops.length) {
+        showToast("Não há entregas para exportar.");
+        return;
+      }
+      // Exporta 7 colunas: cliente;endereço;cep;ordem;quantidade;latitude;longitude
+      const rows = stops.map(s => [
+        s.client || "",
+        s.address || "",
+        s.cep || "",
+        s.order,
+        s.qty || 1,
+        Number.isFinite(s.lat) ? s.lat : "",
+        Number.isFinite(s.lng) ? s.lng : ""
+      ].map(v => {
+        const str = String(v ?? "");
+        return str.includes(";") || str.includes('"') ? `"${str.replace(/"/g, '""')}"` : str;
+      }).join(";"));
+
+      const csvContent = "\uFEFF" + rows.join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `maposcope_rota_${rotaId}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("CSV de 7 colunas exportado!");
+    }
+
+    function exportStopsToJson() {
+      const payload = {
+        rotaId,
+        exportedAt: new Date().toISOString(),
+        stops,
+        trail: breadcrumbTrail
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `maposcope_rota_${rotaId}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Rota exportada em JSON!");
+    }
+
+    /* =========================================================================
+       11. OCR DE ETIQUETAS / ENDEREÇOS (TESSERACT.JS)
+       ========================================================================= */
+    function openOcrModal() {
+      document.getElementById("ocr-modal").classList.remove("d-none-important");
+    }
+
+    function closeOcrModal() {
+      document.getElementById("ocr-modal").classList.add("d-none-important");
+    }
+
+    function parseOcrTextFields(rawText) {
+      const lines = String(rawText || "")
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      const joined = lines.join(" • ");
+      const cepMatch = joined.match(/\b(\d{5}-?\d{3})\b/);
+      const cep = cepMatch ? cepMatch[1] : "";
+
+      const addrLine = lines.find(l => /\b(rua|av\.?|avenida|alameda|travessa|rodovia|praça|praca)\b/i.test(l))
+        || lines[0]
+        || "";
+
+      const clientLine = lines.find(l => l !== addrLine && !/\b\d{5}-?\d{3}\b/.test(l))
+        || "Cliente OCR";
+
+      const qtyMatch = joined.match(/\b(?:qtd|qtde|vol|volumes?|cx)[:\s#-]*(\d{1,3})\b/i);
+      const qty = qtyMatch ? Math.max(1, parseInt(qtyMatch[1], 10)) : 1;
+
+      return { address: addrLine, cep, client: clientLine.slice(0, 60), qty };
+    }
+
+    async function processOcrImageFile(file) {
+      if (!file) return;
+      const previewBox = document.getElementById("ocr-preview-box");
+      const previewImg = document.getElementById("ocr-preview-img");
+      const statusEl = document.getElementById("ocr-status-text");
+      const rawArea = document.getElementById("ocr-raw-text");
+
+      const imgUrl = URL.createObjectURL(file);
+      previewImg.src = imgUrl;
+      previewBox.classList.remove("d-none-important");
+      statusEl.textContent = "Iniciando leitura OCR da etiqueta...";
+      rawArea.value = "";
+
+      if (typeof window.Tesseract === "undefined" || typeof window.Tesseract.recognize !== "function") {
+        statusEl.textContent = "Tesseract.js indisponível no momento. Preencha o endereço manualmente.";
+        return;
+      }
+
+      try {
+        const result = await window.Tesseract.recognize(file, "por", {
+          logger: m => {
+            if (m && m.status === "recognizing text" && typeof m.progress === "number") {
+              statusEl.textContent = `Reconhecendo texto: ${Math.round(m.progress * 100)}%`;
+            }
+          }
+        });
+
+        const text = (result && result.data && result.data.text) ? result.data.text.trim() : "";
+        rawArea.value = text;
+
+        if (!text) {
+          statusEl.textContent = "Nenhum texto legível encontrado. Digite ou ajuste o endereço.";
+          return;
+        }
+
+        const parsed = parseOcrTextFields(text);
+        if (parsed.address) document.getElementById("ocr-address-input").value = parsed.address;
+        if (parsed.cep) document.getElementById("ocr-cep-input").value = parsed.cep;
+        if (parsed.client) document.getElementById("ocr-client-input").value = parsed.client;
+        document.getElementById("ocr-qty-input").value = String(parsed.qty);
+        statusEl.textContent = "Texto extraído! Revise os campos e clique em Adicionar à Rota.";
+      } catch (err) {
+        console.warn("Erro no OCR:", err);
+        statusEl.textContent = "Falha ao processar OCR. Você pode preencher os campos manualmente.";
+      }
+    }
+
+    /* =========================================================================
+       12. MODAL LIMPAR DADOS & EVENTOS GERAIS
+       ========================================================================= */
+    function openClearDataModal() {
+      const lbl = document.getElementById("clear-rota-label");
+      if (lbl) lbl.textContent = rotaId;
+      document.getElementById("clear-data-modal").classList.remove("d-none-important");
+    }
+
+    function closeClearDataModal() {
+      document.getElementById("clear-data-modal").classList.add("d-none-important");
+    }
+
+    function executeClearAllData() {
+      stops = [];
+      selectedStopId = null;
+      breadcrumbTrail = [];
+      fullRouteCoords = [];
+      activeRouteCoords = [];
+      lastActiveRouteOrigin = null;
+      lastActiveRouteTargetId = null;
+
+      try {
+        localStorage.setItem(STORAGE_KEY_STOPS, JSON.stringify([]));
+        localStorage.removeItem(STORAGE_KEY_SELECTED);
+        localStorage.setItem(STORAGE_KEY_TRAIL, JSON.stringify([]));
+      } catch (e) {}
+
+      if (trailBorderPolyline && leafletMap) {
+        leafletMap.removeLayer(trailBorderPolyline);
+        trailBorderPolyline = null;
+      }
+      if (trailPolyline && leafletMap) {
+        leafletMap.removeLayer(trailPolyline);
+        trailPolyline = null;
+      }
+      clearFullRouteLayers();
+      clearActiveRouteLayers();
+
+      updateCounters();
+      renderStopMarkers();
+      renderStopsList(false, false);
+      if (useCanvasFallback) renderCanvasMap();
+      closeClearDataModal();
+      showToast("Todos os dados da rota e do rastro foram apagados.");
+    }
+
+    function bindEvents() {
+      document.getElementById("btn-gps-follow").addEventListener("click", () => {
+        resumeAutoZoom();
+        if (!userLocation && simulacaoAtiva) {
+          stepDemoSimulation();
+        }
+        const selected = stops.find(s => s.id === selectedStopId && !s.completed);
+        if (selected) {
+          fitActivePairBounds(selected, true);
+          showToast("Auto-zoom ativo: GPS + destino selecionado.");
+        } else if (userLocation) {
+          if (!useCanvasFallback && leafletMap) {
+            leafletMap.setView(userLocation, 17, { animate: true, duration: 0.45 });
+          } else {
+            canvasCenter = { lat: userLocation[0], lng: userLocation[1] };
+            canvasZoom = 17;
+            renderCanvasMap();
+          }
+          showToast("Centralizado na posição GPS.");
+        }
+      });
+
+      document.getElementById("btn-wake-lock").addEventListener("click", () => {
+        requestScreenWakeLock(false);
+      });
+
+      document.getElementById("btn-clear-trail").addEventListener("click", clearBreadcrumbTrail);
+      document.getElementById("btn-optimize-route").addEventListener("click", optimizePendingStops);
+      document.getElementById("btn-header-export-csv").addEventListener("click", exportStopsToCsv);
+      document.getElementById("btn-export-csv").addEventListener("click", exportStopsToCsv);
+      document.getElementById("btn-export-json").addEventListener("click", exportStopsToJson);
+
+      // Modal Limpar dados
+      document.getElementById("btn-clear-all-data").addEventListener("click", openClearDataModal);
+      document.getElementById("btn-close-clear-modal").addEventListener("click", closeClearDataModal);
+      document.getElementById("btn-cancel-clear-modal").addEventListener("click", closeClearDataModal);
+      document.getElementById("btn-confirm-clear-modal").addEventListener("click", executeClearAllData);
+
+      // Modal CSV
+      document.getElementById("btn-open-csv").addEventListener("click", openCsvModal);
+      document.getElementById("btn-close-csv").addEventListener("click", closeCsvModal);
+      document.getElementById("btn-cancel-csv").addEventListener("click", closeCsvModal);
+      document.getElementById("btn-fill-sample-csv").addEventListener("click", () => {
+        document.getElementById("csv-textarea").value = [
+          "Mercado Central Cambé;Av. Inglaterra, 450 - Centro, Cambé - PR;86181-000;1;2;-23.2758;-51.2784",
+          "Farmácia Espanha;Rua Espanha, 210 - Centro, Cambé - PR;86181-040;2;1;-23.2741;-51.2802",
+          "Padaria Santo Amaro;Rua Bélgica, 88 - Jardim Santo Amaro, Cambé - PR;86182-120;3;3;-23.2775;-51.2815",
+          "Empório Londrina;Av. Roberto Conceição, 600 - Centro, Cambé - PR;86181-160;4;1;-23.2764;-51.2752"
+        ].join("\n");
+      });
+      document.getElementById("btn-confirm-csv").addEventListener("click", async () => {
+        const txt = document.getElementById("csv-textarea").value;
+        if (await importCsvText(txt)) closeCsvModal();
+      });
+      document.getElementById("csv-file-input").addEventListener("change", ev => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async loadEv => {
+          const decoded = decodeCsvBuffer(loadEv.target.result);
+          document.getElementById("csv-textarea").value = decoded;
+          if (await importCsvText(decoded)) {
+            closeCsvModal();
+            ev.target.value = "";
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
+
+      // Modal OCR
+      document.getElementById("btn-open-ocr").addEventListener("click", openOcrModal);
+      document.getElementById("btn-close-ocr").addEventListener("click", closeOcrModal);
+      document.getElementById("btn-cancel-ocr").addEventListener("click", closeOcrModal);
+      document.getElementById("ocr-file-input").addEventListener("change", ev => {
+        const file = ev.target.files && ev.target.files[0];
+        if (file) processOcrImageFile(file);
+      });
+      document.getElementById("btn-confirm-ocr").addEventListener("click", async () => {
+        const addr = document.getElementById("ocr-address-input").value.trim();
+        const cep = document.getElementById("ocr-cep-input").value.trim();
+        const client = document.getElementById("ocr-client-input").value.trim() || "Cliente OCR";
+        const qty = Math.max(1, parseInt(document.getElementById("ocr-qty-input").value, 10) || 1);
+        if (!addr) {
+          showToast("Informe ou extraia um endereço antes de adicionar.");
+          return;
+        }
+        closeOcrModal();
+        await addStopByAddress(addr, qty, client, null, cep);
+      });
+
+      window.addEventListener("resize", () => {
+        if (useCanvasFallback) renderCanvasMap();
+        else if (leafletMap) leafletMap.invalidateSize();
+      });
+    }
+
+    /* =========================================================================
+       13. INICIALIZAÇÃO IMEDIATA
+       ========================================================================= */
+    bindEvents();
+    initAutocomplete();
+    initMap();
+    loadBreadcrumbTrail();
+    updateCounters();
+    renderStopMarkers();
+    renderStopsList(false, false);
+    startGeolocationAndDemo();
+    refreshAllRouteLayers();
+    requestScreenWakeLock(true);
+  </script>
+</body>
+</html>
