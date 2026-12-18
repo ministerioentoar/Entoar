@@ -60,6 +60,12 @@
       padding: 6px 10px; gap: 6px; overflow-x: auto;
     }
 
+    #wakelock-status-pill.is-active {
+      border-color: #10b981 !important;
+      background-color: rgba(16, 185, 129, 0.16) !important;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.45);
+    }
+
     #workspace-split { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; width: 100%; overflow: hidden; }
     #map-pane { position: relative; width: 100%; height: 48%; min-height: 225px; flex-shrink: 0; background-color: #161b20; }
     #list-section {
@@ -169,8 +175,6 @@
       position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; background-color: var(--lte-card-bg);
       border: 1px solid var(--lte-border); border-radius: 10px; max-height: 190px; overflow-y: auto; z-index: 60;
     }
-    .ac-option { display: block; width: 100%; text-align: left; background: transparent; border: none; border-bottom: 1px solid var(--lte-border); color: #e2e8f0; padding: 8px 12px; font-size: 12px; cursor: pointer; }
-    .ac-option:hover { background-color: var(--lte-card-hover); }
 
     #stops-list { flex: 1 1 auto; overflow-y: auto; padding: 10px 12px 54px; scroll-behavior: smooth; }
     .stop-card-wrap { position: relative; border-radius: 10px; overflow: hidden; background-color: #059669; margin-bottom: 8px; }
@@ -205,7 +209,6 @@
       background-color: #1b4332; border-color: #34d399;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(16, 185, 129, 0.7);
     }
-    .stop-card.drag-over { border-top: 3px solid var(--pin-orange); }
     .stop-order-badge { width: 28px; height: 28px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; background-color: var(--pin-blue); border: 1.5px solid rgba(255,255,255,0.85); flex-shrink: 0; }
     .stop-order-badge.is-selected { background-color: var(--pin-orange); width: 34px; height: 34px; font-size: 14px; }
     .stop-order-badge.is-completed { background-color: var(--pin-green); border-color: #ecfdf5; }
@@ -237,6 +240,16 @@
         <span id="gps-status-dot" class="rounded-circle bg-primary d-inline-block" style="width: 8px; height: 8px;"></span>
         <span id="gps-status-label" class="d-none d-sm-inline text-light">Demo GPS</span>
       </span>
+      <button
+        id="wakelock-status-pill"
+        type="button"
+        class="btn btn-sm btn-dark border-secondary d-inline-flex align-items-center px-2 py-1"
+        style="background-color: #2a3038; border-radius: 8px; gap: 6px; font-size: 11px;"
+        title="Manter tela ativa durante a rota"
+      >
+        <i class="fas fa-sun text-warning"></i>
+        <span id="wakelock-status-label" class="text-light">Tela livre</span>
+      </button>
     </div>
 
     <div class="d-flex align-items-center" style="gap: 6px; flex-shrink: 0;">
@@ -407,6 +420,92 @@
   const osrmMemoryCache = new Map();
   let draggedStopId = null;
 
+  // Controle completo de WakeLock (tela ativa)
+  let screenWakeLock = null;
+  let wakeLockRetryTimer = null;
+  let wakeLockPausedByUser = false;
+
+  function updateWakeLockUi(isActive) {
+    const pill = document.getElementById("wakelock-status-pill");
+    const label = document.getElementById("wakelock-status-label");
+    if (!pill || !label) return;
+    pill.classList.toggle("is-active", Boolean(isActive));
+    label.textContent = isActive ? "Tela ativa" : "Tela livre";
+  }
+
+  async function requestScreenWakeLock(showFeedback = false) {
+    if (!("wakeLock" in navigator) || typeof navigator.wakeLock.request !== "function") {
+      updateWakeLockUi(false);
+      if (showFeedback) showToast("Este navegador não suporta bloqueio de tela automático.");
+      return false;
+    }
+
+    if (document.visibilityState !== "visible") {
+      return false;
+    }
+
+    try {
+      if (screenWakeLock && !screenWakeLock.released) {
+        updateWakeLockUi(true);
+        return true;
+      }
+
+      const sentinel = await navigator.wakeLock.request("screen");
+      screenWakeLock = sentinel;
+      wakeLockPausedByUser = false;
+      updateWakeLockUi(true);
+
+      sentinel.addEventListener("release", () => {
+        screenWakeLock = null;
+        updateWakeLockUi(false);
+        if (!wakeLockPausedByUser && document.visibilityState === "visible") {
+          clearTimeout(wakeLockRetryTimer);
+          wakeLockRetryTimer = setTimeout(() => {
+            requestScreenWakeLock(false);
+          }, 1200);
+        }
+      });
+
+      if (showFeedback) showToast("Tela mantida ativa durante a rota.");
+      return true;
+    } catch {
+      screenWakeLock = null;
+      updateWakeLockUi(false);
+      if (showFeedback) showToast("Não foi possível ativar o bloqueio de tela agora.");
+      return false;
+    }
+  }
+
+  function releaseScreenWakeLock(byUser = false) {
+    clearTimeout(wakeLockRetryTimer);
+    if (byUser) wakeLockPausedByUser = true;
+    if (screenWakeLock && !screenWakeLock.released) {
+      screenWakeLock.release().catch(() => {});
+    }
+    screenWakeLock = null;
+    updateWakeLockUi(false);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      if (!wakeLockPausedByUser) requestScreenWakeLock(false);
+    } else {
+      clearTimeout(wakeLockRetryTimer);
+    }
+  });
+
+  ["pointerdown", "touchstart"].forEach(evt => {
+    window.addEventListener(evt, () => {
+      if (
+        !wakeLockPausedByUser &&
+        document.visibilityState === "visible" &&
+        (!screenWakeLock || screenWakeLock.released)
+      ) {
+        requestScreenWakeLock(false);
+      }
+    }, { passive: true });
+  });
+
   function showToast(msg, ms = 2400) {
     const el = document.getElementById("toast-banner");
     el.textContent = msg;
@@ -470,9 +569,7 @@
     });
   }
 
-  function fitRouteOrStop(stopObj) {
-    focusStopOnMap(stopObj);
-  }
+  function fitRouteOrStop(stopObj) { focusStopOnMap(stopObj); }
 
   function fitActivePairBounds(force = false) {
     if (!leafletMap || !followGps) return;
@@ -589,60 +686,38 @@
     const container = document.getElementById("stops-list");
     if (!container || !selectedStopId) return;
     const card = container.querySelector(`.stop-card[data-stop-id="${selectedStopId}"]`);
-    if (card) {
-      card.scrollIntoView({ behavior: "smooth", block: alignToTop ? "start" : "nearest" });
-    }
+    if (card) card.scrollIntoView({ behavior: "smooth", block: alignToTop ? "start" : "nearest" });
   }
 
   function selectStop(stopId, shouldFit = false, alignToTop = false) {
-    const exists = stops.some(s => s.id === stopId);
-    if (!exists) return;
-
+    if (!stops.some(s => s.id === stopId)) return;
     selectedStopId = stopId;
     saveSelectedStopIdToStorage(selectedStopId);
-
     renderStopMarkers();
     renderStopsList(true, alignToTop);
     renderActiveRouteToSelectedStop();
-
     const selectedObj = stops.find(s => s.id === stopId);
     if (shouldFit && selectedObj) {
-      if (alignToTop) {
-        focusStopOnMap(selectedObj);
-      } else {
-        fitRouteOrStop(selectedObj);
-      }
+      if (alignToTop) focusStopOnMap(selectedObj);
+      else fitRouteOrStop(selectedObj);
     }
   }
 
   function determineNextPendingStopId(completedStopId, orderedBeforeMove) {
     const idx = orderedBeforeMove.findIndex(s => s.id === completedStopId);
-    if (idx === -1) {
-      const fallback = stops.find(s => !s.completed);
-      return fallback ? fallback.id : null;
-    }
-
+    if (idx === -1) return stops.find(s => !s.completed)?.id || null;
     for (let i = idx + 1; i < orderedBeforeMove.length; i++) {
-      const cand = orderedBeforeMove[i];
-      if (!cand.completed && cand.id !== completedStopId) {
-        return cand.id;
-      }
+      if (!orderedBeforeMove[i].completed && orderedBeforeMove[i].id !== completedStopId) return orderedBeforeMove[i].id;
     }
-
     for (let i = idx - 1; i >= 0; i--) {
-      const cand = orderedBeforeMove[i];
-      if (!cand.completed && cand.id !== completedStopId) {
-        return cand.id;
-      }
+      if (!orderedBeforeMove[i].completed && orderedBeforeMove[i].id !== completedStopId) return orderedBeforeMove[i].id;
     }
-
     return null;
   }
 
   function completeStopWithAnimation(stopId, cardEl) {
     const idx = stops.findIndex(s => s.id === stopId);
     if (idx === -1) return;
-
     const wasSelected = selectedStopId === stopId;
     const snapshotBeforeMove = stops.map(s => ({ ...s }));
     const nextPendingId = wasSelected ? determineNextPendingStopId(stopId, snapshotBeforeMove) : selectedStopId;
@@ -655,9 +730,7 @@
 
     setTimeout(() => {
       const target = stops.find(s => s.id === stopId);
-      if (target) {
-        target.completed = true;
-      }
+      if (target) target.completed = true;
       stops = ordenarEntregasComConcluidosNoFinal(stops);
 
       if (wasSelected) {
@@ -684,12 +757,8 @@
 
       renderStopsList(wasSelected, wasSelected);
       refreshAllRouteLayers();
-
       const nextSelectedStop = stops.find(s => s.id === selectedStopId);
-      if (wasSelected && nextSelectedStop) {
-        focusStopOnMap(nextSelectedStop);
-      }
-
+      if (wasSelected && nextSelectedStop) focusStopOnMap(nextSelectedStop);
       showToast("Entrega concluída e movida para o final!");
     }, 620);
   }
@@ -712,46 +781,24 @@
 
   function attachSwipeToComplete(cardEl, stopId) {
     let startX = 0, startY = 0, deltaX = 0, isSwiping = false, lockedDirection = null;
-
     cardEl.addEventListener("touchstart", e => {
-      if (e.target.closest(".drag-handle") || e.target.closest("button")) return;
-      if (!e.touches || e.touches.length !== 1) return;
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-      deltaX = 0;
-      isSwiping = true;
-      lockedDirection = null;
-      cardEl.classList.add("swiping");
+      if (e.target.closest(".drag-handle") || e.target.closest("button") || e.touches.length !== 1) return;
+      startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+      deltaX = 0; isSwiping = true; lockedDirection = null; cardEl.classList.add("swiping");
     }, { passive: true });
-
     cardEl.addEventListener("touchmove", e => {
-      if (!isSwiping || !e.touches || e.touches.length !== 1) return;
-      const dx = e.touches[0].clientX - startX;
-      const dy = e.touches[0].clientY - startY;
-      if (!lockedDirection && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
-        lockedDirection = Math.abs(dx) > Math.abs(dy) ? "horizontal" : "vertical";
-      }
-      if (lockedDirection === "horizontal" && dx > 0) {
-        e.preventDefault();
-        deltaX = Math.min(dx, 140);
-        cardEl.style.transform = `translateX(${deltaX}px)`;
-      }
+      if (!isSwiping || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - startX, dy = e.touches[0].clientY - startY;
+      if (!lockedDirection && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) lockedDirection = Math.abs(dx) > Math.abs(dy) ? "horizontal" : "vertical";
+      if (lockedDirection === "horizontal" && dx > 0) { e.preventDefault(); deltaX = Math.min(dx, 140); cardEl.style.transform = `translateX(${deltaX}px)`; }
     }, { passive: false });
-
     const finishSwipe = () => {
       if (!isSwiping) return;
-      isSwiping = false;
-      cardEl.classList.remove("swiping");
-      if (lockedDirection === "horizontal" && deltaX >= 75) {
-        cardEl.style.transform = "translateX(120px)";
-        completeStopWithAnimation(stopId, cardEl);
-      } else {
-        cardEl.style.transform = "";
-      }
-      deltaX = 0;
-      lockedDirection = null;
+      isSwiping = false; cardEl.classList.remove("swiping");
+      if (lockedDirection === "horizontal" && deltaX >= 75) { cardEl.style.transform = "translateX(120px)"; completeStopWithAnimation(stopId, cardEl); }
+      else cardEl.style.transform = "";
+      deltaX = 0; lockedDirection = null;
     };
-
     cardEl.addEventListener("touchend", finishSwipe);
     cardEl.addEventListener("touchcancel", finishSwipe);
   }
@@ -767,14 +814,12 @@
       const sel = s.id === selectedStopId;
       const wrap = document.createElement("div");
       wrap.className = "stop-card-wrap";
-
       if (!s.completed) {
         const swipeBg = document.createElement("div");
         swipeBg.className = "stop-swipe-bg";
         swipeBg.innerHTML = `<i class="fas fa-check-circle mr-2"></i>Arraste para concluir e ir ao fim`;
         wrap.appendChild(swipeBg);
       }
-
       const card = document.createElement("div");
       card.dataset.stopId = s.id;
       card.className = `stop-card ${sel ? "is-selected" : ""} ${s.completed ? "is-completed" : ""}`;
@@ -792,13 +837,8 @@
         </button>
         ${!s.completed ? `<div class="drag-handle"><i class="fas fa-grip-vertical"></i></div>` : ""}
       `;
-      card.querySelector("button").onclick = e => {
-        e.stopPropagation();
-        if (s.completed) restoreStop(s.id);
-        else completeStopWithAnimation(s.id, card);
-      };
+      card.querySelector("button").onclick = e => { e.stopPropagation(); if (s.completed) restoreStop(s.id); else completeStopWithAnimation(s.id, card); };
       card.onclick = () => selectStop(s.id, true, false);
-
       if (!s.completed) {
         attachSwipeToComplete(card, s.id);
         card.addEventListener("dragstart", () => draggedStopId = s.id);
@@ -814,7 +854,6 @@
           saveStopsToStorage(); renderStopMarkers(); renderStopsList(true, false); refreshAllRouteLayers();
         });
       }
-
       wrap.appendChild(card);
       el.appendChild(wrap);
     });
@@ -922,6 +961,15 @@
     }
   }
 
+  document.getElementById("wakelock-status-pill").addEventListener("click", () => {
+    if (screenWakeLock && !screenWakeLock.released) {
+      releaseScreenWakeLock(true);
+      showToast("Manter tela ativa pausado.");
+    } else {
+      requestScreenWakeLock(true);
+    }
+  });
+
   document.getElementById("btn-gps-follow").onclick = () => { followGps = true; manualPauseUntil = 0; fitActivePairBounds(true); showToast("Auto-zoom ativado."); };
   document.getElementById("btn-clear-trail").onclick = () => { breadcrumbTrail = []; localStorage.setItem(STORAGE_KEY_TRAIL, "[]"); if (trailPolyline) leafletMap.removeLayer(trailPolyline); if (trailBorderPolyline) leafletMap.removeLayer(trailBorderPolyline); trailPolyline = trailBorderPolyline = null; showToast("Rastro limpo."); };
   document.getElementById("btn-open-csv").onclick = () => document.getElementById("csv-modal").classList.remove("d-none-important");
@@ -951,7 +999,7 @@
     showToast("Dados apagados.");
   };
 
-  if ("wakeLock" in navigator) navigator.wakeLock.request("screen").catch(() => {});
+  requestScreenWakeLock(false);
   loadState();
   updateCounters();
   renderStopsList(true, false);
