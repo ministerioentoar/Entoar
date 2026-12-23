@@ -844,7 +844,7 @@
   }
 
   /* =========================================================================
-     5. MAPA LEAFLET & ENQUADRAMENTO CONTÍNUO (GPS + SELECIONADO)
+     5. MAPA LEAFLET & ENQUADRAMENTO REAL DOS DOIS PONTOS
      ========================================================================= */
   function initMap() {
     const firstStop = stops.find(s => !s.completed) || stops[0] || DEFAULT_CAMBE_STOPS[0];
@@ -878,53 +878,75 @@
     } catch (err) { enableCanvasFallback(); }
   }
 
-  function estimatePairZoom(a, b, minZoom = 17, maxZoom = 19) {
-    const meters = haversineMeters(a, b);
-    if (meters <= 60) return maxZoom;
-    if (meters <= 150) return Math.min(maxZoom, 18);
-    if (meters <= 350) return Math.min(maxZoom, 17);
-    if (meters <= 700) return Math.max(minZoom - 1, 16);
-    return Math.max(14, minZoom - 2);
-  }
-
-  function frameUserAndStop(stop, minZoom = 17, maxZoom = 19) {
+  function frameUserAndStop(stop, maxZoom = 19, closeZoom = 18) {
     if (!stop) return;
+
+    const dest = [Number(stop.lat), Number(stop.lng)];
+    if (!Number.isFinite(dest[0]) || !Number.isFinite(dest[1])) return;
 
     if (!userLocation) {
       if (!useCanvasFallback && leafletMap && typeof window.L !== "undefined") {
-        leafletMap.setView([stop.lat, stop.lng], maxZoom, { animate: false });
+        leafletMap.setView(dest, closeZoom, { animate: false });
       } else if (useCanvasFallback) {
-        canvasCenter = { lat: stop.lat, lng: stop.lng };
-        canvasZoom = maxZoom + 1;
+        canvasCenter = { lat: dest[0], lng: dest[1] };
+        canvasZoom = closeZoom;
         renderCanvasMap();
       }
       return;
     }
 
-    const dest = [Number(stop.lat), Number(stop.lng)];
-    const midLat = (userLocation[0] + dest[0]) / 2;
-    const midLng = (userLocation[1] + dest[1]) / 2;
-    const targetZoom = estimatePairZoom(userLocation, dest, minZoom, maxZoom);
+    const meters = haversineMeters(userLocation, dest);
 
     if (!useCanvasFallback && leafletMap && typeof window.L !== "undefined") {
+      leafletMap.invalidateSize({ debounceMoveend: true });
+
+      if (meters <= 25) {
+        const mid = [
+          (userLocation[0] + dest[0]) / 2,
+          (userLocation[1] + dest[1]) / 2
+        ];
+        leafletMap.setView(mid, maxZoom, { animate: false });
+        return;
+      }
+
       const bounds = L.latLngBounds([userLocation, dest]);
-      const boundsZoom = leafletMap.getBoundsZoom(bounds, false, L.point(28, 28));
-      const finalZoom = Math.max(minZoom, Math.min(maxZoom, boundsZoom, targetZoom));
-      const center = boundsZoom < minZoom ? [midLat, midLng] : bounds.getCenter();
-      leafletMap.setView(center, finalZoom, { animate: false });
+      leafletMap.fitBounds(bounds, {
+        paddingTopLeft: [48, 48],
+        paddingBottomRight: [96, 110],
+        maxZoom: closeZoom,
+        animate: false
+      });
     } else if (useCanvasFallback) {
-      canvasCenter = { lat: midLat, lng: midLng };
-      canvasZoom = targetZoom + 1;
+      const canvas = document.getElementById("canvas-street-map");
+      const rect = canvas ? canvas.getBoundingClientRect() : { width: 600, height: 400 };
+      const padX = 70;
+      const padY = 90;
+      const cosLat = Math.cos((((userLocation[0] + dest[0]) / 2) * Math.PI) / 180);
+      const dLat = Math.max(0.00015, Math.abs(userLocation[0] - dest[0]));
+      const dLng = Math.max(0.00015, Math.abs(userLocation[1] - dest[1]) * cosLat);
+
+      const usableW = Math.max(120, rect.width - padX * 2);
+      const usableH = Math.max(120, rect.height - padY * 2);
+      const scaleX = usableW / (dLng * 18);
+      const scaleY = usableH / (dLat * 18);
+      const neededScale = Math.max(1, Math.min(scaleX, scaleY));
+      const computedZoom = Math.log2(neededScale);
+
+      canvasCenter = {
+        lat: (userLocation[0] + dest[0]) / 2,
+        lng: (userLocation[1] + dest[1]) / 2
+      };
+      canvasZoom = Math.max(12, Math.min(20, computedZoom));
       renderCanvasMap();
     }
   }
 
   function fitRouteOrStop(stop) {
-    frameUserAndStop(stop, 17, 19);
+    frameUserAndStop(stop, 19, 18);
   }
 
   function focusStopOnMap(stop) {
-    frameUserAndStop(stop, 18, 19);
+    frameUserAndStop(stop, 19, 18);
   }
 
   /* =========================================================================
@@ -956,7 +978,7 @@
     if (isFirst || followGps) {
       const selected = stops.find(s => s.id === selectedStopId && !s.completed);
       if (selected) {
-        frameUserAndStop(selected, 17, 19);
+        frameUserAndStop(selected, 19, 18);
       } else if (!useCanvasFallback && leafletMap && typeof window.L !== "undefined") {
         leafletMap.setView(nextPos, 18, { animate: false });
       } else if (useCanvasFallback) {
@@ -1558,7 +1580,7 @@
       if (!userLocation && simulacaoAtiva) stepDemoSimulation();
       if (userLocation) {
         const selected = stops.find(s => s.id === selectedStopId && !s.completed);
-        if (selected) frameUserAndStop(selected, 18, 19);
+        if (selected) frameUserAndStop(selected, 19, 18);
         else if (!useCanvasFallback && leafletMap) leafletMap.setView(userLocation, 19, { animate: false });
         else { canvasCenter = { lat: userLocation[0], lng: userLocation[1] }; canvasZoom = 20; renderCanvasMap(); }
         showToast("Seguindo posição GPS.");
